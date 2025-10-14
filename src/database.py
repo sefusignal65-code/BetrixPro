@@ -168,3 +168,81 @@ class Database:
             'total_referrals': ref_stats[0],
             'total_commission': ref_stats[1]
         }
+    
+    def get_platform_stats(self) -> Dict:
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('SELECT COUNT(*) FROM users')
+        total_users = cursor.fetchone()[0]
+        
+        cursor.execute('SELECT COUNT(*) FROM betting_history')
+        total_bets = cursor.fetchone()[0]
+        
+        cursor.execute('SELECT COUNT(*) FROM referrals')
+        total_referrals = cursor.fetchone()[0]
+        
+        cursor.execute('SELECT COALESCE(SUM(total_earnings), 0) FROM users')
+        total_earnings = cursor.fetchone()[0]
+        
+        cursor.execute('SELECT COALESCE(SUM(commission_earned), 0) FROM referrals')
+        total_commissions = cursor.fetchone()[0]
+        
+        conn.close()
+        
+        return {
+            'total_users': total_users,
+            'total_bets': total_bets,
+            'total_referrals': total_referrals,
+            'total_earnings': total_earnings,
+            'total_commissions': total_commissions
+        }
+    
+    def record_payout(self, transaction_id: str, amount: float, currency: str, admin_username: str):
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS payouts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                transaction_id TEXT UNIQUE,
+                amount REAL,
+                currency TEXT,
+                admin_username TEXT,
+                status TEXT DEFAULT 'completed',
+                timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        
+        cursor.execute('''
+            INSERT INTO payouts (transaction_id, amount, currency, admin_username)
+            VALUES (?, ?, ?, ?)
+        ''', (transaction_id, amount, currency, admin_username))
+        
+        conn.commit()
+        conn.close()
+    
+    def get_payout_history(self, limit: int = 10) -> List[Dict]:
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            SELECT transaction_id, amount, currency, admin_username, status, timestamp
+            FROM payouts
+            ORDER BY timestamp DESC
+            LIMIT ?
+        ''', (limit,))
+        
+        payouts = []
+        for row in cursor.fetchall():
+            payouts.append({
+                'transaction_id': row[0],
+                'amount': row[1],
+                'currency': row[2],
+                'admin_username': row[3],
+                'status': row[4],
+                'timestamp': row[5]
+            })
+        
+        conn.close()
+        return payouts

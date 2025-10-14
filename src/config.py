@@ -6,6 +6,19 @@ load_dotenv()
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 
+def parse_admin_ids():
+    admin_ids_str = os.getenv("ADMIN_IDS", "")
+    if not admin_ids_str:
+        return []
+    try:
+        return [int(x.strip()) for x in admin_ids_str.split(",") if x.strip().isdigit()]
+    except (ValueError, AttributeError):
+        print("Warning: Could not parse ADMIN_IDS from environment")
+        return []
+
+ADMIN_IDS = parse_admin_ids()
+ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "").replace("@", "")
+
 SUPPORTED_LANGUAGES = {
     "en": "English",
     "es": "Español",

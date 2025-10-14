@@ -1,10 +1,11 @@
 import asyncio
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, ContextTypes, filters
-from src.config import TELEGRAM_BOT_TOKEN, PERSONAS, SUPPORTED_LANGUAGES, AFFILIATE_COMMISSION_RATE
+from src.config import TELEGRAM_BOT_TOKEN, PERSONAS, SUPPORTED_LANGUAGES, AFFILIATE_COMMISSION_RATE, ADMIN_IDS, ADMIN_USERNAME
 from src.database import Database
 from src.ai_service import AIService
 from src.sports_service import SportsDataService
+from src.admin_service import AdminService
 from src.translations import get_text
 
 class BetrixBot:
@@ -12,6 +13,7 @@ class BetrixBot:
         self.db = Database()
         self.ai = AIService()
         self.sports = SportsDataService()
+        self.admin = AdminService(self.db)
         self.app = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
         
         self.app.add_handler(CommandHandler("start", self.start_command))
@@ -25,6 +27,11 @@ class BetrixBot:
         self.app.add_handler(CommandHandler("referral", self.referral_command))
         self.app.add_handler(CommandHandler("stats", self.stats_command))
         self.app.add_handler(CommandHandler("settings", self.settings_command))
+        
+        self.app.add_handler(CommandHandler("admin_dashboard", self.admin_dashboard_command))
+        self.app.add_handler(CommandHandler("admin_earnings", self.admin_earnings_command))
+        self.app.add_handler(CommandHandler("admin_payout", self.admin_payout_command))
+        
         self.app.add_handler(CallbackQueryHandler(self.button_callback))
         self.app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, self.handle_message))
     
@@ -217,6 +224,62 @@ Use /language to change language"""
             self.db.update_user_settings(user.id, language=lang)
             text = get_text(lang, 'language_changed', language=SUPPORTED_LANGUAGES[lang])
             await query.edit_message_text(text)
+        
+        elif query.data == "confirm_payout":
+            if self.is_admin(user):
+                payout_info = self.admin.trigger_payout(user.username or user.first_name)
+                success_text = self.admin.get_payout_success_text(payout_info)
+                await query.edit_message_text(success_text)
+            else:
+                await query.answer("Access denied.", show_alert=True)
+        
+        elif query.data == "cancel_payout":
+            await query.edit_message_text("❌ Payout cancelled.")
+            await query.answer("Payout cancelled")
+    
+    def is_admin(self, user):
+        if ADMIN_IDS and user.id in ADMIN_IDS:
+            return True
+        if ADMIN_USERNAME and user.username == ADMIN_USERNAME:
+            return True
+        return False
+    
+    async def admin_dashboard_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        user = update.effective_user
+        
+        if not self.is_admin(user):
+            await update.message.reply_text("❌ Access denied. Admin only.")
+            return
+        
+        dashboard = self.admin.get_admin_dashboard()
+        await update.message.reply_text(dashboard)
+    
+    async def admin_earnings_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        user = update.effective_user
+        
+        if not self.is_admin(user):
+            await update.message.reply_text("❌ Access denied. Admin only.")
+            return
+        
+        earnings_report = self.admin.get_earnings_report()
+        await update.message.reply_text(earnings_report)
+    
+    async def admin_payout_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        user = update.effective_user
+        
+        if not self.is_admin(user):
+            await update.message.reply_text("❌ Access denied. Admin only.")
+            return
+        
+        keyboard = InlineKeyboardMarkup([
+            [
+                InlineKeyboardButton("✅ Confirm Payout", callback_data="confirm_payout"),
+                InlineKeyboardButton("❌ Cancel", callback_data="cancel_payout")
+            ]
+        ])
+        
+        confirmation_text = self.admin.get_payout_confirmation_text()
+        await update.message.reply_text(confirmation_text, reply_markup=keyboard)
     
     async def handle_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user = update.effective_user

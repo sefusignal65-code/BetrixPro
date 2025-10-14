@@ -45,12 +45,15 @@
 2. **Configure Environment**
    - The bot will prompt you for API keys when you run it
    - Or set them in the Replit Secrets tab:
-     - `TELEGRAM_BOT_TOKEN`
-     - `OPENAI_API_KEY`
+     - `TELEGRAM_BOT_TOKEN` (Required)
+     - `OPENAI_API_KEY` (Required)
+     - `ADMIN_IDS` (Optional - comma-separated user IDs for admin access)
+     - `ADMIN_USERNAME` (Optional - Telegram username for admin access)
 
 3. **Run the Bot**
    - Click the "Run" button in Replit
    - The bot will start automatically
+   - Admin commands will only work if you've configured admin credentials
 
 ## 📱 Commands
 
@@ -70,7 +73,11 @@
 ### Affiliate & Stats
 - `/referral` - Get your referral code and link
 - `/stats` - View your betting statistics
-- `/earnings` - Check affiliate commission earnings
+
+### Admin Commands (Admin Only) 👑
+- `/admin_dashboard` - View comprehensive admin dashboard
+- `/admin_earnings` - Show detailed earnings report  
+- `/admin_payout` - Trigger payout distribution (with confirmation)
 
 ## 🏗️ Architecture
 
@@ -81,6 +88,7 @@ betrix-bot/
 │   ├── bot.py              # Main bot logic and command handlers
 │   ├── ai_service.py       # OpenAI integration and persona management
 │   ├── sports_service.py   # Sports data and betting odds
+│   ├── admin_service.py    # Admin controls, earnings, and payouts
 │   ├── database.py         # SQLite database for users and stats
 │   ├── translations.py     # Multi-language support
 │   └── config.py           # Configuration and settings
