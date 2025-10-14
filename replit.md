@@ -8,13 +8,17 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 **Last Updated**: October 14, 2025
 
 ## Recent Changes
-- **2025-10-14**: Initial setup complete
+- **2025-10-14**: Complete MVP with Admin Features
   - Core bot structure with command handlers
   - OpenAI integration for AI personas (Casual, Expert, Meme)
   - SQLite database for users and affiliate tracking
   - Multi-language support (EN, ES, PT, FR)
   - Sports data service with mock betting odds
   - Referral system with commission tracking
+  - **Admin control panel** with dashboard, earnings, and payout commands
+  - **Database-driven admin features** (no mock data)
+  - **Payout tracking system** with transaction persistence
+  - **Robust admin authentication** with ID and username support
 
 ## Architecture
 
