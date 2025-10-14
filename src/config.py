@@ -1,0 +1,42 @@
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+
+SUPPORTED_LANGUAGES = {
+    "en": "English",
+    "es": "Español",
+    "pt": "Português",
+    "fr": "Français"
+}
+
+PERSONAS = {
+    "casual": {
+        "name": "Casual Buddy",
+        "system_prompt": "You are a friendly, casual sports betting advisor. Use informal language, emojis, and make betting fun. Keep it light and engaging.",
+        "emoji": "😎"
+    },
+    "expert": {
+        "name": "Pro Analyst",
+        "system_prompt": "You are a professional sports betting analyst with deep statistical knowledge. Provide detailed, data-driven insights with clear reasoning.",
+        "emoji": "📊"
+    },
+    "meme": {
+        "name": "Meme Lord",
+        "system_prompt": "You are a meme-loving sports betting enthusiast. Use internet culture, trending memes, and hilarious references. Make betting entertaining with humor.",
+        "emoji": "🚀"
+    }
+}
+
+DEFAULT_PERSONA = "casual"
+DEFAULT_LANGUAGE = "en"
+
+AFFILIATE_COMMISSION_RATE = 0.15
+VVIP_PRICING = {
+    "basic": 0,
+    "premium": 29.99,
+    "vvip": 99.99
+}
