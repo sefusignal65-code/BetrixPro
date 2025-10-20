@@ -16,6 +16,7 @@ from src.gamification_handlers import GamificationHandlers
 from src.worldwide_bookmakers import WorldwideBookmakers
 from src.geo_detection import GeoDetection
 from src.translations import get_text
+from src.viral_marketing import ViralMarketingService
 
 class BetrixBot:
     def __init__(self):
@@ -37,6 +38,9 @@ class BetrixBot:
         # Worldwide bookmaker integration
         self.bookmakers = WorldwideBookmakers()
         self.geo = GeoDetection()
+        
+        # Viral marketing system
+        self.viral = ViralMarketingService(self.db)
         
         self.app = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
         
@@ -67,6 +71,14 @@ class BetrixBot:
         self.app.add_handler(CommandHandler("wallet", self.wallet_command))
         self.app.add_handler(CommandHandler("earnings", self.wallet_command))
         self.app.add_handler(CommandHandler("support", self.support_command))
+        
+        # Viral marketing commands
+        self.app.add_handler(CommandHandler("share", self.share_command))
+        self.app.add_handler(CommandHandler("invite", self.invite_command))
+        self.app.add_handler(CommandHandler("challenge", self.challenge_command))
+        self.app.add_handler(CommandHandler("challenges", self.challenge_command))
+        self.app.add_handler(CommandHandler("mystats", self.viral_stats_command))
+        self.app.add_handler(CommandHandler("winners", self.winners_command))
         
         # Gamification commands
         self.app.add_handler(CommandHandler("leaderboard", self.gamif_handlers.leaderboard_command))
@@ -160,6 +172,13 @@ Hey {user.first_name}! I'm your AI-powered sports betting assistant.
 • `/setcountry` - Set your region
 • `/wallet` - View earnings & payments
 • `/referral` - Earn affiliate commissions
+
+🚀 **VIRAL MARKETING:**
+• `/share` - Share & earn bonuses
+• `/invite` - Get invite links & stats
+• `/challenge` - Join viral challenges
+• `/mystats` - View viral performance
+• `/winners` - Success stories
 
 🏪 **STORE & PREMIUM:**
 • `/store` - Premium products & tools
@@ -492,6 +511,29 @@ Use /language to change language"""
             await query.edit_message_text("Loading referral info...")
             new_update = Update(update.update_id, message=query.message)
             await self.referral_command(new_update, context)
+        
+        # Viral marketing callbacks
+        elif query.data == "share_bot":
+            new_update = Update(update.update_id, message=query.message)
+            await self.share_command(new_update, context)
+        elif query.data == "viral_stats":
+            new_update = Update(update.update_id, message=query.message)
+            await self.viral_stats_command(new_update, context)
+        elif query.data == "view_challenges":
+            new_update = Update(update.update_id, message=query.message)
+            await self.challenge_command(new_update, context)
+        elif query.data.startswith("join_challenge_"):
+            challenge_id = query.data.replace("join_challenge_", "")
+            success = self.viral.join_challenge(user.id, challenge_id)
+            if success:
+                await query.answer("✅ Joined challenge! Start referring friends now.", show_alert=True)
+                # Show updated challenge info
+                new_update = Update(update.update_id, message=query.message)
+                await self.challenge_command(new_update, context)
+            else:
+                await query.answer("⚠️ Already joined this challenge", show_alert=True)
+        elif query.data == "notify_challenges":
+            await query.answer("🔔 You'll be notified when new challenges start!", show_alert=True)
     
     def is_admin(self, user):
         if ADMIN_IDS and user.id in ADMIN_IDS:
@@ -1395,6 +1437,261 @@ Hello {user.first_name}! Need help?
             [InlineKeyboardButton("📱 Contact Support", url="https://t.me/BETRIX_Support")],
             [InlineKeyboardButton("❓ FAQ / Help", callback_data="cmd_help")],
             [InlineKeyboardButton("📋 Main Menu", callback_data="cmd_menu")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(message, reply_markup=reply_markup, parse_mode='Markdown')
+    
+    async def share_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Share bot with friends - viral marketing"""
+        user = update.effective_user
+        user_data = self.db.get_user(user.id)
+        
+        if not user_data:
+            await update.message.reply_text("❌ Please use /start first.")
+            return
+        
+        # Get share template
+        share_content = self.viral.generate_shareable_message(user.id, "referral")
+        
+        message = f"""🚀 **SHARE BETRIX & EARN!**
+
+📱 **How It Works:**
+1. Share your unique link
+2. Friends sign up using your link
+3. Earn 30% of their purchases forever!
+
+🎁 **Tiered Bonuses:**
+• 1 friend = $5
+• 5 friends = $30
+• 10 friends = $75
+• 25 friends = $200
+• 50 friends = $500
+• 100 friends = $1,200!
+
+📋 **Your Share Message:**
+_{share_content['message']}_
+
+🔗 **Your Link:**
+`{self.viral.generate_invite_link(user.id)}`
+
+👇 **Quick Share:**
+"""
+        
+        keyboard = [
+            [InlineKeyboardButton("📤 Forward to Friends", switch_inline_query=share_content['message'][:64])],
+            [InlineKeyboardButton("📊 My Referral Stats", callback_data="viral_stats")],
+            [InlineKeyboardButton("🏆 Join Challenge", callback_data="view_challenges")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        # Track share
+        self.viral.track_share(user.id, "command", "referral", "telegram")
+        
+        await update.message.reply_text(message, reply_markup=reply_markup, parse_mode='Markdown')
+    
+    async def invite_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Get detailed invite statistics"""
+        user = update.effective_user
+        user_data = self.db.get_user(user.id)
+        
+        if not user_data:
+            await update.message.reply_text("❌ Please use /start first.")
+            return
+        
+        # Get referral stats
+        rewards = self.viral.calculate_referral_rewards(user.id)
+        
+        message = f"""📊 **YOUR REFERRAL STATS**
+
+👥 **Referrals:** {rewards['total_referrals']} users
+💰 **Commissions:** ${rewards['total_commissions']:.2f}
+🎁 **Tier Bonuses:** ${rewards['tier_bonuses']:.2f}
+💵 **Total Earned:** ${rewards['total_earned']:.2f}
+
+"""
+        
+        if rewards['next_tier']:
+            needed = rewards['next_tier']['count'] - rewards['total_referrals']
+            message += f"""🎯 **Next Tier:** {rewards['next_tier']['description']}
+   └─ {needed} more referrals = ${rewards['next_tier']['reward']:.2f}
+
+"""
+        
+        message += f"""🔗 **Your Invite Links:**
+
+**Main Link:**
+`{self.viral.generate_invite_link(user.id, 'main')}`
+
+**Challenge Link:**
+`{self.viral.generate_invite_link(user.id, 'challenge')}`
+
+**Social Media:**
+`{self.viral.generate_invite_link(user.id, 'social')}`
+
+💡 **Pro Tips:**
+• Share in betting groups
+• Post on social media
+• Send to betting friends
+• Join active challenges
+"""
+        
+        keyboard = [
+            [
+                InlineKeyboardButton("📤 Share Now", callback_data="share_bot"),
+                InlineKeyboardButton("🏆 Challenges", callback_data="view_challenges")
+            ],
+            [InlineKeyboardButton("💰 View Wallet", callback_data="cmd_wallet")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(message, reply_markup=reply_markup, parse_mode='Markdown')
+    
+    async def challenge_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """View and join viral challenges"""
+        user = update.effective_user
+        
+        # Get active challenges
+        challenges = self.viral.get_active_challenges()
+        
+        if not challenges:
+            message = """🏆 **VIRAL CHALLENGES**
+
+⏳ No active challenges right now.
+
+Stay tuned for upcoming challenges where you can:
+• Compete for cash prizes
+• Win exclusive rewards
+• Boost your referrals
+• Climb the leaderboard
+
+Check back soon! 🚀
+"""
+            keyboard = [[InlineKeyboardButton("🔔 Notify Me", callback_data="notify_challenges")]]
+        else:
+            message = """🏆 **ACTIVE CHALLENGES**
+
+Join these viral challenges and win big!
+
+"""
+            keyboard = []
+            
+            for idx, challenge in enumerate(challenges, 1):
+                message += f"""**{idx}. {challenge['name']}**
+📝 {challenge['description']}
+💰 Reward: ${challenge['reward_amount']:.2f}
+👥 Participants: {challenge['participants']}
+⏰ Ends: {challenge['end_date'][:10]}
+
+"""
+                keyboard.append([
+                    InlineKeyboardButton(
+                        f"Join {challenge['name']}", 
+                        callback_data=f"join_challenge_{challenge['challenge_id']}"
+                    )
+                ])
+            
+            keyboard.append([InlineKeyboardButton("📊 My Stats", callback_data="viral_stats")])
+        
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        await update.message.reply_text(message, reply_markup=reply_markup, parse_mode='Markdown')
+    
+    async def viral_stats_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """View detailed viral marketing statistics"""
+        user = update.effective_user
+        
+        # Get user's viral performance
+        rewards = self.viral.calculate_referral_rewards(user.id)
+        
+        # Get platform-wide metrics
+        platform_metrics = self.viral.get_viral_metrics(7)
+        
+        message = f"""📈 **VIRAL MARKETING STATS**
+
+👤 **Your Performance:**
+• Referrals: {rewards['total_referrals']}
+• Earnings: ${rewards['total_earned']:.2f}
+• Active Challenges: Check /challenge
+
+🌍 **Platform Stats (7 days):**
+• New Users: {platform_metrics['new_users']}
+• Viral Signups: {platform_metrics['viral_signups']}
+• Total Shares: {platform_metrics['total_shares']}
+• Viral Rate: {platform_metrics['organic_rate']:.1f}%
+
+🏆 **Referral Tiers:**
+"""
+        
+        tiers_info = self.viral.get_referral_tier_rewards()
+        for tier in tiers_info['tiers']:
+            icon = "✅" if rewards['total_referrals'] >= tier['count'] else "🔒"
+            message += f"{icon} {tier['count']} friends = ${tier['reward']} - {tier['description']}\n"
+        
+        message += f"""
+💡 **Growth Tips:**
+• Share after big wins
+• Post in betting communities
+• Use pre-made templates
+• Join active challenges
+"""
+        
+        keyboard = [
+            [
+                InlineKeyboardButton("📤 Share", callback_data="share_bot"),
+                InlineKeyboardButton("🏆 Challenges", callback_data="view_challenges")
+            ],
+            [InlineKeyboardButton("💰 Wallet", callback_data="cmd_wallet")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(message, reply_markup=reply_markup, parse_mode='Markdown')
+    
+    async def winners_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Show success stories and social proof"""
+        user = update.effective_user
+        
+        # Get success stories
+        stories = self.viral.get_success_stories(5)
+        
+        message = """🏆 **SUCCESS STORIES**
+
+Real wins from BETRIX users:
+
+"""
+        
+        if stories:
+            for idx, story in enumerate(stories, 1):
+                username = story['username'][:15] if len(story['username']) > 15 else story['username']
+                message += f"""**{idx}. {username}** 💰
+   Won: ${story['amount_won']:.2f}
+   {story['description'][:80]}...
+   📅 {story['created_date'][:10]}
+
+"""
+        else:
+            message += """⏳ Be the first success story!
+
+Start winning with BETRIX:
+• AI-powered tips
+• Live match tracking
+• 70+ bookmakers
+• Real-time odds
+
+"""
+        
+        message += """
+💡 **Want to be featured?**
+Big wins are automatically tracked and may be featured here!
+
+🚀 Start your winning journey now.
+"""
+        
+        keyboard = [
+            [
+                InlineKeyboardButton("🎯 Get Tips", callback_data="cmd_tips"),
+                InlineKeyboardButton("⚡ Live Matches", callback_data="cmd_live")
+            ],
+            [InlineKeyboardButton("📤 Share Your Story", callback_data="share_bot")]
         ]
         reply_markup = InlineKeyboardMarkup(keyboard)
         
