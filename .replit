@@ -32,7 +32,7 @@ waitForPort = 5000
 
 [deployment]
 deploymentTarget = "vm"
-run = ["bash", "-c", "cd website && gunicorn --bind=0.0.0.0:5000 --workers=2 --timeout=120 --reuse-port app:app"]
+run = ["bash", "-c", "cd website && gunicorn --bind=0.0.0.0:5000 --workers=2 --timeout=30 --graceful-timeout=30 --reuse-port app:app"]
 build = ["bash", "-c", "pip install --upgrade pip && pip install -r requirements.txt"]
 
 [[ports]]
@@ -40,5 +40,5 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
-localPort = 35077
+localPort = 37403
 externalPort = 3000

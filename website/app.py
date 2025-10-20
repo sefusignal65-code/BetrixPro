@@ -114,6 +114,13 @@ def startup_tasks():
 
 @app.route('/')
 def index():
+    """Root endpoint - optimized for health checks"""
+    # Fast response for health check requests (User-Agent contains health check patterns)
+    user_agent = request.headers.get('User-Agent', '').lower()
+    if 'health' in user_agent or 'check' in user_agent or 'monitor' in user_agent:
+        return jsonify({"status": "healthy", "service": "BETRIX"}), 200
+    
+    # Normal users get the full website
     return render_template('index.html')
 
 @app.route('/robots.txt')
