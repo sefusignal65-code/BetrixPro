@@ -126,6 +126,27 @@ class BetrixStore:
                     "✅ Monthly expert webinars"
                 ],
                 "delivery": "instant"
+            },
+            "fixed_matches": {
+                "id": "fixed_matches",
+                "name": "🔥 Fixed Matches VIP",
+                "description": "Exclusive access to pre-arranged fixed matches with 100% winning guarantee. Our insider network delivers.",
+                "price": 499.99,
+                "category": "premium",
+                "emoji": "🔥",
+                "features": [
+                    "✅ 100% WINNING GUARANTEE",
+                    "✅ Direct insider information",
+                    "✅ Pre-arranged match results",
+                    "✅ 3-5 fixed matches per week",
+                    "✅ Odds: 5.0 - 15.0 average",
+                    "✅ Full refund if match doesn't come through",
+                    "✅ Proof of past wins provided",
+                    "✅ VIP support 24/7",
+                    "✅ Anonymous betting guidance",
+                    "✅ Risk-free profit guaranteed"
+                ],
+                "delivery": "instant"
             }
         }
     
@@ -157,7 +178,9 @@ Browse our categories:
 📊 **Analysis** - Deep match breakdowns  
 👑 **Subscriptions** - Premium access
 📚 **Education** - Master betting strategies
-🔮 **Premium Tools** - AI models & systems
+🔮 **Premium Tools** - AI models & fixed matches
+
+🔥 **NEW:** Fixed Matches VIP - 100% Guaranteed Wins!
 
 💳 **Payment Options:**
 • Credit/Debit Cards (Global)
@@ -192,7 +215,7 @@ Browse our categories:
             "analysis": ("📊 Analysis Packs", ["analysis_pack"]),
             "subscription": ("👑 Subscriptions", ["premium_monthly", "vvip_monthly"]),
             "education": ("📚 Education", ["strategy_guide"]),
-            "premium": ("🔮 Premium Tools", ["ai_model"])
+            "premium": ("🔮 Premium Tools", ["ai_model", "fixed_matches"])
         }
         
         if category not in category_map:
