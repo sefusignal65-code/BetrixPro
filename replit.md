@@ -44,6 +44,13 @@ The system includes a **Flask-based website** providing a live odds dashboard an
 
 ### Recent Changes (October 20, 2025)
 
+**System Stability Improvements (Latest):**
+- **Fixed Bot Health Checks:** Resolved false positive health check failures by switching from direct telegram_app import (timing-sensitive) to reliable `/health` endpoint checking. System now reports accurate bot status.
+- **Added Favicon:** Created SVG-based favicon route to eliminate 404 errors in browser requests, improving professional appearance.
+- **SEO Optimization:** Added `robots.txt` file with proper crawling directives for search engines, disallowing sensitive endpoints (payment callbacks, webhooks, admin).
+- **Health Monitoring:** Watchdog system now uses HTTP endpoint for bot status verification instead of module-level imports, eliminating race conditions during initialization.
+- **Clean Logs:** System now starts without any health check failures, providing clear operational status.
+
 **Production-Ready Payment System (Latest):**
 - **Stripe Webhook Integration:** Added `/stripe-webhook` endpoint handling payment confirmations, session completions, and expirations with automatic database updates and tier upgrades.
 - **Comprehensive Payments Table:** New `payments` table tracking all non-crypto transactions (Stripe, Flutterwave) with fields: payment_id, user_id, product_id, tier, amount, payment_method, provider, status, timestamps, metadata.

@@ -132,37 +132,28 @@ class SystemWatchdog:
 # Example health check functions
 def check_bot_responsive():
     """Check if the bot is responsive"""
-    # Check if bot is initialized and ready
-    from website.app import telegram_app, processing_thread
-    
-    # If bot token is not configured, skip health check
-    from src.config import TELEGRAM_BOT_TOKEN
-    if not TELEGRAM_BOT_TOKEN:
-        return {
-            "healthy": True,
-            "message": "Bot disabled (no token configured)"
-        }
-    
-    # Check if telegram_app is initialized (most reliable indicator)
-    if telegram_app is None:
-        # If thread exists but app isn't ready yet
-        if processing_thread is not None:
+    # Check bot status via health endpoint (more reliable than direct import)
+    try:
+        import requests
+        response = requests.get('http://localhost:5000/health', timeout=2)
+        data = response.json()
+        
+        if data.get('bot_initialized', False):
             return {
-                "healthy": False,
-                "message": "Bot initializing (this may take a few seconds)"
+                "healthy": True,
+                "message": "Bot is operational"
             }
         else:
             return {
                 "healthy": False,
-                "message": "Bot not started"
+                "message": "Bot not initialized"
             }
-    
-    # If telegram_app exists, the bot is working
-    # (webhooks are being processed successfully in webhook mode)
-    return {
-        "healthy": True,
-        "message": "Bot is operational"
-    }
+    except Exception as e:
+        # If health endpoint isn't available yet, system is starting up
+        return {
+            "healthy": False,
+            "message": f"Health endpoint unavailable: {str(e)}"
+        }
 
 def check_database_connection():
     """Check if database is accessible"""
