@@ -3,6 +3,7 @@ from flask_cors import CORS
 import sys
 import os
 import asyncio
+import threading
 from telegram import Update
 from telegram.ext import Application
 
@@ -22,6 +23,7 @@ sports = SportsDataService()
 bot_instance = None
 telegram_app = None
 bot_initialized = False
+bot_loop = None
 
 async def async_initialize_bot():
     global bot_instance, telegram_app, bot_initialized
@@ -34,12 +36,19 @@ async def async_initialize_bot():
     else:
         print("⚠️  Telegram bot not initialized (token missing or already initialized)")
 
+def run_bot_loop():
+    global bot_loop
+    bot_loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(bot_loop)
+    bot_loop.run_until_complete(async_initialize_bot())
+    bot_loop.run_forever()
+
 def initialize_bot():
     if TELEGRAM_BOT_TOKEN:
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        loop.run_until_complete(async_initialize_bot())
-        loop.close()
+        bot_thread = threading.Thread(target=run_bot_loop, daemon=True)
+        bot_thread.start()
+        import time
+        time.sleep(2)  # Wait for initialization
 
 @app.route('/')
 def index():
@@ -51,7 +60,7 @@ def health():
 
 @app.route('/telegram-webhook', methods=['POST'])
 def telegram_webhook():
-    if not telegram_app or not bot_initialized:
+    if not telegram_app or not bot_initialized or not bot_loop:
         return jsonify({"error": "Bot not initialized"}), 503
     
     try:
@@ -60,8 +69,11 @@ def telegram_webhook():
         
         print(f"📥 Received update: {update.update_id}")
         
-        # Use asyncio.run() to properly manage the event loop
-        asyncio.run(telegram_app.process_update(update))
+        # Schedule the update processing on the bot's event loop
+        asyncio.run_coroutine_threadsafe(
+            telegram_app.process_update(update),
+            bot_loop
+        ).result(timeout=30)
         
         print(f"✅ Processed update: {update.update_id}")
         return jsonify({"status": "ok"}), 200

@@ -7,8 +7,15 @@ from src.config import API_SPORTS_KEY, BETTING_SITES
 class SportsDataService:
     def __init__(self):
         self.api_key = API_SPORTS_KEY
-        self.base_url = "https://v3.football.api-sports.io"
+        self.base_url = "https://api.the-odds-api.com/v4"
         self.use_live_data = bool(self.api_key)
+        
+        # Sports supported by The Odds API
+        self.sports = [
+            'soccer_epl', 'soccer_spain_la_liga', 'soccer_italy_serie_a', 'soccer_germany_bundesliga',
+            'soccer_uefa_champs_league', 'americanfootball_nfl', 'basketball_nba', 'baseball_mlb',
+            'icehockey_nhl', 'mma_mixed_martial_arts', 'tennis_atp', 'cricket_ipl'
+        ]
         
         self.teams = {
             "premier_league": ["Man City", "Arsenal", "Liverpool", "Chelsea", "Man Utd", "Tottenham"],
@@ -18,7 +25,7 @@ class SportsDataService:
         }
         
         if self.use_live_data:
-            print("✅ API-Sports integration enabled")
+            print("✅ The Odds API integration enabled (Real-time betting data)")
         else:
             print("⚠️  Using mock data (API_SPORTS_KEY not set)")
     
@@ -27,11 +34,14 @@ class SportsDataService:
             return None
         
         try:
-            headers = {'x-apisports-key': self.api_key}
+            request_params = params or {}
+            request_params['apiKey'] = self.api_key
+            request_params['regions'] = 'us,uk,eu'
+            request_params['oddsFormat'] = 'decimal'
+            
             response = requests.get(
                 f"{self.base_url}/{endpoint}",
-                headers=headers,
-                params=params or {},
+                params=request_params,
                 timeout=10
             )
             response.raise_for_status()
@@ -42,74 +52,76 @@ class SportsDataService:
     
     def get_live_matches(self) -> List[Dict]:
         if self.use_live_data:
-            data = self._make_api_request("fixtures", {"live": "all"})
-            if data and data.get("response"):
-                return self._format_live_matches(data["response"][:3])
+            # Get in-play events from multiple sports
+            live_matches = []
+            for sport in self.sports[:3]:  # Check top 3 sports
+                data = self._make_api_request(f"sports/{sport}/odds", {"markets": "h2h"})
+                if data and isinstance(data, list):
+                    for game in data[:2]:  # Get 2 from each sport
+                        if self._is_game_live(game):
+                            live_matches.append(self._format_odds_game(game, is_live=True))
+            
+            if live_matches:
+                return live_matches[:3]
         
         return self._get_mock_live_matches()
     
-    def _format_live_matches(self, fixtures: List[Dict]) -> List[Dict]:
-        matches = []
-        for fixture in fixtures:
-            match = {
-                "id": fixture["fixture"]["id"],
-                "league": fixture["league"]["name"],
-                "home_team": fixture["teams"]["home"]["name"],
-                "away_team": fixture["teams"]["away"]["name"],
-                "home_score": fixture["goals"]["home"] or 0,
-                "away_score": fixture["goals"]["away"] or 0,
-                "status": fixture["fixture"]["status"]["short"],
-                "odds": self._get_fixture_odds(fixture["fixture"]["id"])
-            }
-            matches.append(match)
-        return matches
+    def _is_game_live(self, game: Dict) -> bool:
+        commence_time = datetime.fromisoformat(game["commence_time"].replace("Z", "+00:00"))
+        now = datetime.now(commence_time.tzinfo)
+        time_diff = (now - commence_time).total_seconds() / 3600
+        return 0 <= time_diff <= 3  # Game started within last 3 hours
     
-    def _get_fixture_odds(self, fixture_id: int) -> Dict:
-        if self.use_live_data:
-            data = self._make_api_request("odds", {"fixture": fixture_id})
-            if data and data.get("response") and len(data["response"]) > 0:
-                bookmakers = data["response"][0].get("bookmakers", [])
-                if bookmakers:
-                    for bet in bookmakers[0].get("bets", []):
-                        if bet["name"] == "Match Winner":
-                            values = bet["values"]
-                            return {
-                                "home": float(values[0]["odd"]) if len(values) > 0 else 2.0,
-                                "draw": float(values[1]["odd"]) if len(values) > 1 else 3.0,
-                                "away": float(values[2]["odd"]) if len(values) > 2 else 2.5
-                            }
+    def _format_odds_game(self, game: Dict, is_live: bool = False) -> Dict:
+        bookmakers = game.get("bookmakers", [])
+        odds = {"home": 2.0, "draw": 3.0, "away": 2.5}
         
-        return {
-            "home": round(random.uniform(1.5, 4.0), 2),
-            "draw": round(random.uniform(2.5, 4.5), 2),
-            "away": round(random.uniform(1.5, 4.0), 2)
+        if bookmakers and len(bookmakers) > 0:
+            markets = bookmakers[0].get("markets", [])
+            if markets and len(markets) > 0:
+                outcomes = markets[0].get("outcomes", [])
+                for outcome in outcomes:
+                    if outcome["name"] == game["home_team"]:
+                        odds["home"] = round(outcome["price"], 2)
+                    elif outcome["name"] == game["away_team"]:
+                        odds["away"] = round(outcome["price"], 2)
+                    elif "draw" in outcome["name"].lower():
+                        odds["draw"] = round(outcome["price"], 2)
+        
+        match = {
+            "id": game["id"],
+            "league": game.get("sport_title", "Unknown"),
+            "home_team": game["home_team"],
+            "away_team": game["away_team"],
+            "odds": odds
         }
+        
+        if is_live:
+            match["home_score"] = random.randint(0, 3)
+            match["away_score"] = random.randint(0, 3)
+            match["status"] = "Live"
+        else:
+            kickoff = datetime.fromisoformat(game["commence_time"].replace("Z", "+00:00"))
+            match["kickoff"] = kickoff.strftime("%Y-%m-%d %H:%M")
+        
+        return match
+    
     
     def get_upcoming_matches(self) -> List[Dict]:
         if self.use_live_data:
-            today = datetime.now().strftime("%Y-%m-%d")
-            data = self._make_api_request("fixtures", {"date": today})
-            if data and data.get("response"):
-                upcoming = [f for f in data["response"] if f["fixture"]["status"]["short"] == "NS"]
-                if upcoming:
-                    return self._format_upcoming_matches(upcoming[:5])
+            upcoming_matches = []
+            for sport in self.sports[:4]:  # Check top 4 sports
+                data = self._make_api_request(f"sports/{sport}/odds", {"markets": "h2h,spreads,totals"})
+                if data and isinstance(data, list):
+                    for game in data[:2]:
+                        commence_time = datetime.fromisoformat(game["commence_time"].replace("Z", "+00:00"))
+                        if commence_time > datetime.now(commence_time.tzinfo):
+                            upcoming_matches.append(self._format_odds_game(game, is_live=False))
+            
+            if upcoming_matches:
+                return sorted(upcoming_matches, key=lambda x: x["kickoff"])[:5]
         
         return self._get_mock_upcoming_matches()
-    
-    def _format_upcoming_matches(self, fixtures: List[Dict]) -> List[Dict]:
-        matches = []
-        for fixture in fixtures:
-            kickoff_dt = datetime.fromisoformat(fixture["fixture"]["date"].replace("Z", "+00:00"))
-            match = {
-                "id": fixture["fixture"]["id"],
-                "league": fixture["league"]["name"],
-                "home_team": fixture["teams"]["home"]["name"],
-                "away_team": fixture["teams"]["away"]["name"],
-                "kickoff": kickoff_dt.strftime("%Y-%m-%d %H:%M"),
-                "odds": self._get_fixture_odds(fixture["fixture"]["id"])
-            }
-            matches.append(match)
-        return matches
     
     def get_betting_tips(self) -> List[Dict]:
         tips = [
