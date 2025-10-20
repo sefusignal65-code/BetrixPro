@@ -37,7 +37,3 @@ run = ["gunicorn", "--bind=0.0.0.0:5000", "--workers=4", "--timeout=120", "--reu
 [[ports]]
 localPort = 5000
 externalPort = 80
-
-[[ports]]
-localPort = 41191
-externalPort = 3000

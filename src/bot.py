@@ -108,43 +108,53 @@ class BetrixBot:
                     pass
         
         user_data = self.db.get_user(user.id)
+        is_new_user = user_data is None
+        
         if not user_data:
             self.db.create_user(user.id, user.username, referred_by)
             user_data = self.db.get_user(user.id)
         
-        # Enhanced welcome message with buttons
-        welcome_text = f"""🎰 **Welcome to BETRIX!**
+        # STREAMLINED ONBOARDING FOR NEW USERS
+        if is_new_user:
+            welcome_text = f"""🎯 *Welcome to BETRIX, {user.first_name}!*
 
-Hey {user.first_name}! I'm your AI-powered sports betting assistant.
+I'm your AI betting companion. Let's get you started in 3 simple steps:
 
-💡 **What I Can Do:**
-• 📊 Live match tracking & analysis
-• 🎯 AI-powered betting tips
-• 🏆 Gamification & leaderboards
-• 💰 70+ bookmakers worldwide
-• 🔥 Exclusive fixed matches
-• 🛒 Premium betting products
-
-👇 **Quick Start:**
+*Step 1/3:* Choose your language 🌍
 """
+            keyboard = [
+                [InlineKeyboardButton("🇬🇧 English", callback_data="onboard_lang_en")],
+                [InlineKeyboardButton("🇪🇸 Español", callback_data="onboard_lang_es")],
+                [InlineKeyboardButton("🇵🇹 Português", callback_data="onboard_lang_pt")],
+                [InlineKeyboardButton("🇫🇷 Français", callback_data="onboard_lang_fr")]
+            ]
+        else:
+            # RETURNING USERS - Simple welcome back
+            welcome_text = f"""🎰 *Welcome back, {user.first_name}!*
+
+Ready to win today? Here are your quick actions:
+
+📊 *Core Features:*
+• Get live matches & AI tips
+• Track your bets & stats
+• Explore premium products
+"""
+            keyboard = [
+                [
+                    InlineKeyboardButton("⚡ Live Matches", callback_data="cmd_live"),
+                    InlineKeyboardButton("🎯 AI Tips", callback_data="cmd_tips")
+                ],
+                [
+                    InlineKeyboardButton("📝 Track Bet", callback_data="cmd_trackbet"),
+                    InlineKeyboardButton("👤 My Profile", callback_data="show_profile")
+                ],
+                [
+                    InlineKeyboardButton("🏪 Store", callback_data="cmd_store"),
+                    InlineKeyboardButton("📋 Menu", callback_data="cmd_menu")
+                ]
+            ]
         
-        keyboard = [
-            [
-                InlineKeyboardButton("⚡ Live Matches", callback_data="cmd_live"),
-                InlineKeyboardButton("🎯 Get Tips", callback_data="cmd_tips")
-            ],
-            [
-                InlineKeyboardButton("🏪 Store", callback_data="cmd_store"),
-                InlineKeyboardButton("🎰 Bookmakers", callback_data="cmd_bookmakers")
-            ],
-            [
-                InlineKeyboardButton("🏆 Leaderboard", callback_data="show_leaderboard"),
-                InlineKeyboardButton("👤 My Profile", callback_data="show_profile")
-            ],
-            [InlineKeyboardButton("📋 All Commands", callback_data="cmd_help")]
-        ]
         reply_markup = InlineKeyboardMarkup(keyboard)
-        
         await update.message.reply_text(welcome_text, reply_markup=reply_markup, parse_mode='Markdown')
     
     async def help_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -383,7 +393,86 @@ Use /language to change language"""
         user = update.effective_user
         user_data = self.db.get_user(user.id) or {'language': 'en'}
         
-        if query.data.startswith("persona_"):
+        # ONBOARDING FLOW - Step 1: Language
+        if query.data.startswith("onboard_lang_"):
+            lang = query.data.replace("onboard_lang_", "")
+            self.db.update_user_settings(user.id, language=lang)
+            
+            text = f"""✅ Language set to *{SUPPORTED_LANGUAGES[lang]}*
+
+*Step 2/3:* Select your region 🌍
+
+This helps me recommend the best bookmakers for you.
+"""
+            keyboard = [
+                [InlineKeyboardButton("🌍 Global", callback_data="onboard_country_GLOBAL")],
+                [InlineKeyboardButton("🇬🇧 United Kingdom", callback_data="onboard_country_GB")],
+                [InlineKeyboardButton("🇺🇸 United States", callback_data="onboard_country_US")],
+                [InlineKeyboardButton("🇪🇸 Spain", callback_data="onboard_country_ES")],
+                [InlineKeyboardButton("🇧🇷 Brazil", callback_data="onboard_country_BR")],
+                [InlineKeyboardButton("🇳🇬 Nigeria", callback_data="onboard_country_NG")],
+                [InlineKeyboardButton("🇰🇪 Kenya", callback_data="onboard_country_KE")],
+                [InlineKeyboardButton("🌏 Other/More", callback_data="country_menu")]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await query.edit_message_text(text, reply_markup=reply_markup, parse_mode='Markdown')
+        
+        # ONBOARDING FLOW - Step 2: Country
+        elif query.data.startswith("onboard_country_"):
+            country = query.data.replace("onboard_country_", "")
+            self.db.update_user_settings(user.id, country_code=country)
+            
+            text = f"""✅ Region set successfully!
+
+*Step 3/3:* Choose your AI personality 🤖
+
+How should I communicate with you?
+"""
+            keyboard = [
+                [InlineKeyboardButton("😎 Casual - Friendly & chill", callback_data="onboard_persona_casual")],
+                [InlineKeyboardButton("📊 Expert - Data-driven pro", callback_data="onboard_persona_expert")],
+                [InlineKeyboardButton("🚀 Meme Lord - Fun & viral", callback_data="onboard_persona_meme")]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await query.edit_message_text(text, reply_markup=reply_markup, parse_mode='Markdown')
+        
+        # ONBOARDING FLOW - Step 3: Persona (Final)
+        elif query.data.startswith("onboard_persona_"):
+            persona = query.data.replace("onboard_persona_", "")
+            self.db.update_user_settings(user.id, persona=persona)
+            
+            # Award welcome XP
+            self.gamification.add_xp(user.id, 10, "Account Setup Complete")
+            
+            text = f"""🎉 *Setup Complete!*
+
+You're all set {user.first_name}! {PERSONAS[persona]['emoji']}
+
+✅ AI Persona: *{PERSONAS[persona]['name']}*
+🎁 Welcome Bonus: *+10 XP*
+
+*Quick Start Guide:*
+• 📊 Check /live for matches happening now
+• 🎯 Get /tips for AI betting recommendations
+• 📝 Use /trackbet to log your bets
+• 🏆 Climb the /leaderboard
+
+*Ready?* Let's get your first tip! 👇
+"""
+            keyboard = [
+                [
+                    InlineKeyboardButton("⚡ Live Matches", callback_data="cmd_live"),
+                    InlineKeyboardButton("🎯 Get AI Tips", callback_data="cmd_tips")
+                ],
+                [
+                    InlineKeyboardButton("👤 My Profile", callback_data="show_profile"),
+                    InlineKeyboardButton("📋 Main Menu", callback_data="cmd_menu")
+                ]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await query.edit_message_text(text, reply_markup=reply_markup, parse_mode='Markdown')
+        
+        elif query.data.startswith("persona_"):
             persona = query.data.replace("persona_", "")
             self.db.update_user_settings(user.id, persona=persona)
             text = get_text(
@@ -504,6 +593,10 @@ Use /language to change language"""
             await query.edit_message_text("Loading support...")
             new_update = Update(update.update_id, message=query.message)
             await self.support_command(new_update, context)
+        elif query.data == "cmd_trackbet":
+            await query.edit_message_text("Opening bet tracker...")
+            new_update = Update(update.update_id, message=query.message)
+            await self.trackbet_command(new_update, context)
         elif query.data == "cmd_settings":
             await query.edit_message_text("Loading settings...")
             new_update = Update(update.update_id, message=query.message)
@@ -528,11 +621,126 @@ Use /language to change language"""
             success = self.viral.join_challenge(user.id, challenge_id)
             if success:
                 await query.answer("✅ Joined challenge! Start referring friends now.", show_alert=True)
-                # Show updated challenge info
-                new_update = Update(update.update_id, message=query.message)
-                await self.challenge_command(new_update, context)
-            else:
-                await query.answer("⚠️ Already joined this challenge", show_alert=True)
+        
+        # MENU CATEGORY SUBMENUS
+        elif query.data == "menu_betting":
+            text = """⚽ *BETTING FEATURES*
+
+Your complete betting toolkit:
+"""
+            keyboard = [
+                [
+                    InlineKeyboardButton("⚡ Live Matches", callback_data="cmd_live"),
+                    InlineKeyboardButton("📅 Upcoming", callback_data="cmd_upcoming")
+                ],
+                [
+                    InlineKeyboardButton("🎯 AI Tips", callback_data="cmd_tips"),
+                    InlineKeyboardButton("📊 Analyze", callback_data="cmd_analyze")
+                ],
+                [
+                    InlineKeyboardButton("📝 Track Bet", callback_data="cmd_trackbet"),
+                    InlineKeyboardButton("🎰 Bookmakers", callback_data="cmd_bookmakers")
+                ],
+                [InlineKeyboardButton("◀️ Back to Menu", callback_data="cmd_menu")]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await query.edit_message_text(text, reply_markup=reply_markup, parse_mode='Markdown')
+        
+        elif query.data == "menu_stats":
+            text = """🏆 *STATS & GAMIFICATION*
+
+Track your performance:
+"""
+            keyboard = [
+                [
+                    InlineKeyboardButton("👤 My Profile", callback_data="show_profile"),
+                    InlineKeyboardButton("📊 My Bets", callback_data="show_my_bets")
+                ],
+                [
+                    InlineKeyboardButton("🏆 Leaderboard", callback_data="show_leaderboard"),
+                    InlineKeyboardButton("🏅 Achievements", callback_data="show_achievements")
+                ],
+                [
+                    InlineKeyboardButton("🤖 AI Stats", callback_data="refresh_ai_stats"),
+                    InlineKeyboardButton("💰 Wallet", callback_data="cmd_wallet")
+                ],
+                [InlineKeyboardButton("◀️ Back to Menu", callback_data="cmd_menu")]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await query.edit_message_text(text, reply_markup=reply_markup, parse_mode='Markdown')
+        
+        elif query.data == "menu_social":
+            text = """🚀 *SOCIAL & VIRAL*
+
+Share and earn rewards:
+"""
+            keyboard = [
+                [
+                    InlineKeyboardButton("🔗 Invite Friends", callback_data="viral_invite"),
+                    InlineKeyboardButton("📤 Share", callback_data="viral_share")
+                ],
+                [
+                    InlineKeyboardButton("🏆 Join Challenges", callback_data="view_challenges"),
+                    InlineKeyboardButton("📊 My Stats", callback_data="viral_stats")
+                ],
+                [
+                    InlineKeyboardButton("💎 Winners", callback_data="viral_winners"),
+                    InlineKeyboardButton("🔗 Referral Link", callback_data="cmd_referral")
+                ],
+                [InlineKeyboardButton("◀️ Back to Menu", callback_data="cmd_menu")]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await query.edit_message_text(text, reply_markup=reply_markup, parse_mode='Markdown')
+        
+        elif query.data == "menu_settings":
+            user_data = self.db.get_user(user.id) or {'language': 'en', 'persona': 'casual', 'tier': 'basic'}
+            text = f"""⚙️ *SETTINGS*
+
+*Current Settings:*
+• Language: {SUPPORTED_LANGUAGES.get(user_data.get('language', 'en'), 'English')}
+• AI Persona: {PERSONAS.get(user_data.get('persona', 'casual'), PERSONAS['casual'])['name']}
+• Tier: {user_data.get('tier', 'basic').upper()}
+
+Choose what to update:
+"""
+            keyboard = [
+                [
+                    InlineKeyboardButton("🌍 Language", callback_data="settings_language"),
+                    InlineKeyboardButton("🤖 AI Persona", callback_data="settings_persona")
+                ],
+                [
+                    InlineKeyboardButton("🌏 Country", callback_data="country_menu"),
+                    InlineKeyboardButton("🔔 Notifications", callback_data="settings_notifications")
+                ],
+                [InlineKeyboardButton("◀️ Back to Menu", callback_data="cmd_menu")]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await query.edit_message_text(text, reply_markup=reply_markup, parse_mode='Markdown')
+        
+        elif query.data == "settings_language":
+            new_update = Update(update.update_id, message=query.message)
+            await self.language_command(new_update, context)
+        
+        elif query.data == "settings_persona":
+            new_update = Update(update.update_id, message=query.message)
+            await self.persona_command(new_update, context)
+        
+        elif query.data == "settings_notifications":
+            await query.answer("🔔 Notification settings coming soon!", show_alert=True)
+        
+        # Viral marketing quick handlers
+        elif query.data == "viral_invite":
+            new_update = Update(update.update_id, message=query.message)
+            await self.invite_command(new_update, context)
+        
+        elif query.data == "viral_share":
+            new_update = Update(update.update_id, message=query.message)
+            await self.share_command(new_update, context)
+        
+        elif query.data == "viral_winners":
+            new_update = Update(update.update_id, message=query.message)
+            await self.winners_command(new_update, context)
+        
         elif query.data == "notify_challenges":
             await query.answer("🔔 You'll be notified when new challenges start!", show_alert=True)
     
@@ -1212,40 +1420,29 @@ Use /language to change language"""
         await self.store.show_store_menu(update, context)
     
     async def menu_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Central navigation menu with quick access to all features"""
+        """Streamlined navigation menu grouped by category"""
         user = update.effective_user
-        user_data = self.db.get_user(user.id) or {'tier': 'basic'}
+        user_data = self.db.get_user(user.id) or {'tier': 'basic', 'xp': 0}
         
-        message = f"""📋 **BETRIX MAIN MENU**
+        message = f"""📋 *BETRIX MENU*
 
-Welcome back, {user.first_name}!
-👑 **Tier:** {user_data.get('tier', 'basic').upper()}
-
-Choose an action below:
+Hey {user.first_name}! {PERSONAS.get(user_data.get('persona', 'casual'), PERSONAS['casual'])['emoji']}
+*Select a category:*
 """
         
         keyboard = [
             [
-                InlineKeyboardButton("⚡ Live Matches", callback_data="cmd_live"),
-                InlineKeyboardButton("📅 Upcoming", callback_data="cmd_upcoming")
+                InlineKeyboardButton("⚽ BETTING", callback_data="menu_betting"),
+                InlineKeyboardButton("🏆 STATS", callback_data="menu_stats")
             ],
             [
-                InlineKeyboardButton("🎯 AI Tips", callback_data="cmd_tips"),
-                InlineKeyboardButton("📊 Analyze", callback_data="cmd_analyze")
+                InlineKeyboardButton("🏪 SHOP", callback_data="store_menu"),
+                InlineKeyboardButton("🚀 SOCIAL", callback_data="menu_social")
             ],
             [
-                InlineKeyboardButton("🎰 Bookmakers", callback_data="cmd_bookmakers"),
-                InlineKeyboardButton("🏪 Store", callback_data="store_menu")
-            ],
-            [
-                InlineKeyboardButton("🏆 Leaderboard", callback_data="show_leaderboard"),
-                InlineKeyboardButton("👤 Profile", callback_data="show_profile")
-            ],
-            [
-                InlineKeyboardButton("💰 My Wallet", callback_data="cmd_wallet"),
-                InlineKeyboardButton("⚙️ Settings", callback_data="cmd_settings")
-            ],
-            [InlineKeyboardButton("📞 Support", callback_data="cmd_support")]
+                InlineKeyboardButton("⚙️ SETTINGS", callback_data="menu_settings"),
+                InlineKeyboardButton("📞 SUPPORT", callback_data="cmd_support")
+            ]
         ]
         reply_markup = InlineKeyboardMarkup(keyboard)
         
@@ -1412,26 +1609,26 @@ Good luck! 🍀
         """Contact support"""
         user = update.effective_user
         
-        message = f"""📞 **BETRIX SUPPORT**
+        message = f"""📞 *BETRIX SUPPORT*
 
 Hello {user.first_name}! Need help?
 
-**Support Channels:**
-• Telegram: @BETRIX_Support
+*Support Channels:*
+• Telegram: @BETRIX\\_Support
 • Email: support@betrix.com
 • Response Time: < 24 hours
 
-**Common Issues:**
+*Common Issues:*
 • Payment problems → Contact with Payment ID
 • Bet tracking → Use /trackbet command
 • Technical issues → Include screenshots
 • Refund requests → Provide transaction details
 
-**Your Info:**
-• User ID: {user.id}
+*Your Info:*
+• User ID: `{user.id}`
 • Username: {f'@{user.username}' if user.username else 'Not set'}
 
-💡 **Tip:** Include your User ID when contacting support!
+💡 *Tip:* Include your User ID when contacting support!
 """
         
         keyboard = [
