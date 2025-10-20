@@ -24,6 +24,7 @@ class Database:
                 referral_code TEXT UNIQUE,
                 referred_by INTEGER,
                 tier TEXT DEFAULT 'basic',
+                country_code TEXT DEFAULT 'GLOBAL',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 total_earnings REAL DEFAULT 0
             )
@@ -100,8 +101,9 @@ class Database:
                 'referral_code': row[4],
                 'referred_by': row[5],
                 'tier': row[6],
-                'created_at': row[7],
-                'total_earnings': row[8]
+                'country_code': row[7] if len(row) > 7 else 'GLOBAL',
+                'created_at': row[8] if len(row) > 8 else None,
+                'total_earnings': row[9] if len(row) > 9 else 0
             }
         return None
     
@@ -109,7 +111,7 @@ class Database:
         conn = self.get_connection()
         cursor = conn.cursor()
         
-        valid_fields = ['language', 'persona', 'tier']
+        valid_fields = ['language', 'persona', 'tier', 'country_code']
         updates = []
         values = []
         

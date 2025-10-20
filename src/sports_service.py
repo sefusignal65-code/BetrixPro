@@ -2,19 +2,28 @@ import random
 import requests
 from datetime import datetime, timedelta
 from typing import List, Dict, Optional
-from src.config import API_SPORTS_KEY, BETTING_SITES
+from src.config import THE_ODDS_API_KEY, BETTING_SITES, COUNTRY_REGIONS
 
 class SportsDataService:
     def __init__(self):
-        self.api_key = API_SPORTS_KEY
+        self.api_key = THE_ODDS_API_KEY
         self.base_url = "https://api.the-odds-api.com/v4"
         self.use_live_data = bool(self.api_key)
         
-        # Sports supported by The Odds API
+        # Worldwide sports supported by The Odds API (30+ sports available)
         self.sports = [
+            # Soccer (Most popular worldwide)
             'soccer_epl', 'soccer_spain_la_liga', 'soccer_italy_serie_a', 'soccer_germany_bundesliga',
-            'soccer_uefa_champs_league', 'americanfootball_nfl', 'basketball_nba', 'baseball_mlb',
-            'icehockey_nhl', 'mma_mixed_martial_arts', 'tennis_atp', 'cricket_ipl'
+            'soccer_uefa_champs_league', 'soccer_uefa_europa_league', 'soccer_france_ligue_one',
+            'soccer_brazil_campeonato', 'soccer_argentina_primera_division', 'soccer_mexico_ligamx',
+            'soccer_netherlands_eredivisie', 'soccer_portugal_primeira_liga',
+            
+            # American Sports
+            'americanfootball_nfl', 'basketball_nba', 'baseball_mlb', 'icehockey_nhl',
+            
+            # Other Popular Sports
+            'cricket_ipl', 'cricket_international_t20', 'tennis_atp', 'tennis_wta',
+            'mma_mixed_martial_arts', 'boxing_boxing', 'aussierules_afl', 'rugbyleague_nrl'
         ]
         
         self.teams = {
@@ -27,7 +36,7 @@ class SportsDataService:
         if self.use_live_data:
             print("✅ The Odds API integration enabled (Real-time betting data)")
         else:
-            print("⚠️  Using mock data (API_SPORTS_KEY not set)")
+            print("⚠️  Using mock data (THE_ODDS_API_KEY not set)")
     
     def _make_api_request(self, endpoint: str, params: Dict = None) -> Optional[Dict]:
         if not self.use_live_data:
@@ -36,7 +45,7 @@ class SportsDataService:
         try:
             request_params = params or {}
             request_params['apiKey'] = self.api_key
-            request_params['regions'] = 'us,uk,eu'
+            request_params['regions'] = 'us,uk,eu,au'  # Worldwide regions
             request_params['oddsFormat'] = 'decimal'
             
             response = requests.get(
@@ -47,7 +56,7 @@ class SportsDataService:
             response.raise_for_status()
             return response.json()
         except Exception as e:
-            print(f"API request failed: {e}")
+            print(f"⚠️ API request failed: {e}")
             return None
     
     def get_live_matches(self) -> List[Dict]:
@@ -149,14 +158,53 @@ class SportsDataService:
         ]
         return tips
     
-    def get_affiliate_links(self, region: str = "Global") -> str:
-        links_text = "\n\n🎯 **Place Your Bets:**\n"
+    def get_affiliate_links(self, country_code: str = "GLOBAL") -> str:
+        """Get country-specific betting affiliate links for monetization"""
+        links_text = "\n\n🎯 PLACE YOUR BETS:\n"
+        matched_sites = []
+        
+        # Find bookmakers available in user's country
+        for site_id, site in BETTING_SITES.items():
+            regions = site.get("regions", [])
+            if country_code in regions or "GLOBAL" in regions:
+                commission = site.get("commission", 0) * 100
+                matched_sites.append({
+                    "name": site["name"],
+                    "link": site["affiliate_link"],
+                    "commission": commission
+                })
+        
+        # Sort by commission (highest first) to maximize earnings
+        matched_sites.sort(key=lambda x: x["commission"], reverse=True)
+        
+        # Display top 5 bookmakers
+        for i, site in enumerate(matched_sites[:5], 1):
+            links_text += f"{i}. {site['name']}: {site['link']}\n"
+        
+        if not matched_sites:
+            # Fallback to global bookmakers
+            links_text += f"• Pinnacle: {BETTING_SITES['pinnacle']['affiliate_link']}\n"
+            links_text += f"• 22Bet: {BETTING_SITES['22bet']['affiliate_link']}\n"
+        
+        links_text += "\n💰 Earn with every bet placed through your link!"
+        return links_text
+    
+    def get_user_country_bookmakers(self, country_code: str) -> List[Dict]:
+        """Get list of bookmakers available in user's country"""
+        bookmakers = []
         
         for site_id, site in BETTING_SITES.items():
-            if region in site["countries"] or "Global" in site["countries"]:
-                links_text += f"• {site['name']}: {site['affiliate_link']}\n"
+            regions = site.get("regions", [])
+            if country_code in regions or "GLOBAL" in regions:
+                bookmakers.append({
+                    "id": site_id,
+                    "name": site["name"],
+                    "link": site["affiliate_link"],
+                    "commission": site.get("commission", 0),
+                    "region": COUNTRY_REGIONS.get(country_code, "Global")
+                })
         
-        return links_text
+        return sorted(bookmakers, key=lambda x: x["commission"], reverse=True)
     
     def format_match_info(self, match: Dict) -> str:
         if "home_score" in match:

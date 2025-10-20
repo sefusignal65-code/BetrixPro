@@ -8,10 +8,18 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 **Last Updated**: October 20, 2025
 
 ## Recent Changes
-- **2025-10-20**: Live Sports Data & Website Launch
-  - **API-Sports integration** for real-time fixtures and odds
-  - **Affiliate monetization** with Bet365, 22Bet, Pinnacle, William Hill
-  - **Full website** built with Flask backend on port 5000
+- **2025-10-20 EVENING**: Worldwide Fixtures & Country-Specific Monetization
+  - **The Odds API integration** for real-time worldwide betting data (30+ sports, 50+ bookmakers)
+  - **Country-specific affiliate system** with 15 bookmakers across all regions
+  - **User country detection** with `/setcountry` command
+  - **Smart bookmaker matching** based on user location for maximum earnings
+  - **15 regional bookmakers** covering Africa, Europe, Americas, Asia, Oceania
+  - **Commission-optimized display** (shows highest commission bookmakers first)
+  - **New commands**: `/bookmakers`, `/setcountry`, `/admin_status`
+  - **Enhanced admin panel** with comprehensive system status monitoring
+  
+- **2025-10-20 MORNING**: Live Sports Data & Website Launch
+  - **Website** built with Flask backend on port 5000
   - **Live odds dashboard** with auto-refresh every 30 seconds
   - **Responsive frontend** with HTML/CSS/JS
   - **5 JSON API endpoints** for real-time data
@@ -70,34 +78,72 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 10. **Flask API backend** with 5 JSON endpoints
 11. **Responsive web design** with auto-refresh
 
-### Commands
+### User Commands
 - `/start` - Welcome and initialization
 - `/help` - Command list
-- `/live` - Live matches
-- `/upcoming` - Upcoming games
-- `/tips` - AI betting tips
+- `/live` - Live matches (with country-specific bookmakers)
+- `/upcoming` - Upcoming games (with country-specific bookmakers)
+- `/tips` - AI betting tips (with country-specific bookmakers)
 - `/analyze` - Match analysis
 - `/persona` - Change AI personality
 - `/language` - Change language
 - `/referral` - Get referral code
 - `/stats` - View statistics
 - `/settings` - User settings
+- `/bookmakers` - **NEW!** Show bookmakers for your region
+- `/setcountry` - **NEW!** Set your country (e.g., /setcountry NG)
+
+### Admin Commands
+- `/admin_dashboard` - Platform overview with metrics
+- `/admin_earnings` - Revenue report and commission tracking
+- `/admin_payout` - Process affiliate payouts
+- `/admin_status` - **NEW!** Comprehensive system status monitor
 
 ## Configuration
 
 ### Required Secrets
-- `TELEGRAM_BOT_TOKEN`: From @BotFather
-- `OPENAI_API_KEY`: From platform.openai.com
-- `ADMIN_IDS`: Comma-separated list of admin user IDs
-- `SESSION_SECRET`: For Flask sessions
-- `API_SPORTS_KEY`: (Optional) For live sports data from API-Sports
+- `TELEGRAM_BOT_TOKEN`: From @BotFather (required)
+- `OPENAI_API_KEY`: From platform.openai.com (required)
+- `ADMIN_IDS`: Comma-separated list of admin user IDs (required)
+- `SESSION_SECRET`: For Flask sessions (required)
+- `THE_ODDS_API_KEY`: **NEW!** For live worldwide sports data from The Odds API
+
+### Getting THE_ODDS_API_KEY (Free Tier Available!)
+1. Visit: https://the-odds-api.com/
+2. Sign up for FREE account (500 requests/month included)
+3. Get your API key from dashboard
+4. Add it to Replit Secrets as `THE_ODDS_API_KEY`
+5. Bot will automatically start using real-time data!
+
+**What you get with The Odds API:**
+- ✅ 30+ sports worldwide (soccer, basketball, cricket, tennis, MMA, etc.)
+- ✅ 50+ bookmakers (Bet365, William Hill, Pinnacle, 1xBet, etc.)
+- ✅ Live odds updated in real-time
+- ✅ Pre-match and in-play odds
+- ✅ 500 FREE requests/month (upgradable)
 
 ### Database Schema
 ```sql
-users: user_id, username, language, persona, referral_code, referred_by, tier, created_at, total_earnings
+users: user_id, username, language, persona, referral_code, referred_by, tier, country_code, created_at, total_earnings
 betting_history: id, user_id, match_info, prediction, odds, result, timestamp
 referrals: id, referrer_id, referred_id, commission_earned, timestamp
 ```
+
+### Affiliate Monetization System
+
+**15 Bookmakers Configured:**
+1. **Africa**: SportyBet, BetKing, Betway, 22Bet, 1xBet, Melbet (35-40% commission)
+2. **Europe**: Bet365, William Hill, Betfair, 888sport (30% commission)
+3. **Americas**: DraftKings, FanDuel, BetMGM, Codere (25-30% commission)
+4. **Asia**: 22Bet, Melbet, Betway (30-35% commission)
+5. **Global**: Pinnacle (35% commission - available worldwide)
+
+**How It Works:**
+- User sets country with `/setcountry NG` (Nigeria example)
+- Bot shows only bookmakers available in their region
+- Bookmakers sorted by commission (highest first) to maximize earnings
+- Every match display includes personalized affiliate links
+- Commission tracked in database for payouts
 
 ## Next Phase (Planned)
 1. ~~Live betting API integration~~ ✅ COMPLETE
@@ -124,9 +170,9 @@ referrals: id, referrer_id, referred_id, commission_earned, timestamp
 ## Known Issues
 - API keys must be configured before running
 - LSP type warnings (non-critical, false positives from type checker)
-- Currently using mock data (add API_SPORTS_KEY for live data)
+- Currently using mock data (add THE_ODDS_API_KEY for live worldwide data)
 - Telegram webhook must be configured after deployment
-- Optional: Enable Telegram Markdown/HTML parse mode for bold affiliate text
+- Country detection is manual (users must use /setcountry command)
 
 ## User Preferences
 - None recorded yet

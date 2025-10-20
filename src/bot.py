@@ -27,6 +27,8 @@ class BetrixBot:
         self.app.add_handler(CommandHandler("referral", self.referral_command))
         self.app.add_handler(CommandHandler("stats", self.stats_command))
         self.app.add_handler(CommandHandler("settings", self.settings_command))
+        self.app.add_handler(CommandHandler("bookmakers", self.bookmakers_command))
+        self.app.add_handler(CommandHandler("setcountry", self.setcountry_command))
         
         self.app.add_handler(CommandHandler("admin_dashboard", self.admin_dashboard_command))
         self.app.add_handler(CommandHandler("admin_earnings", self.admin_earnings_command))
@@ -65,7 +67,7 @@ class BetrixBot:
     
     async def live_matches_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user = update.effective_user
-        user_data = self.db.get_user(user.id) or {'language': 'en', 'persona': 'casual'}
+        user_data = self.db.get_user(user.id) or {'language': 'en', 'persona': 'casual', 'country_code': 'GLOBAL'}
         
         matches = self.sports.get_live_matches()
         
@@ -78,12 +80,14 @@ class BetrixBot:
         for match in matches:
             response += f"{self.sports.format_match_info(match)}\n\n"
         
-        response += self.sports.get_affiliate_links()
+        # Add country-specific affiliate links
+        country_code = user_data.get('country_code', 'GLOBAL')
+        response += self.sports.get_affiliate_links(country_code)
         await update.message.reply_text(response)
     
     async def upcoming_matches_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user = update.effective_user
-        user_data = self.db.get_user(user.id) or {'language': 'en'}
+        user_data = self.db.get_user(user.id) or {'language': 'en', 'country_code': 'GLOBAL'}
         
         matches = self.sports.get_upcoming_matches()
         
@@ -91,12 +95,14 @@ class BetrixBot:
         for i, match in enumerate(matches[:5]):
             response += f"{self.sports.format_match_info(match)}\n\n"
         
-        response += self.sports.get_affiliate_links()
+        # Add country-specific affiliate links
+        country_code = user_data.get('country_code', 'GLOBAL')
+        response += self.sports.get_affiliate_links(country_code)
         await update.message.reply_text(response)
     
     async def betting_tips_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user = update.effective_user
-        user_data = self.db.get_user(user.id) or {'language': 'en', 'persona': 'casual'}
+        user_data = self.db.get_user(user.id) or {'language': 'en', 'persona': 'casual', 'country_code': 'GLOBAL'}
         
         tips = self.sports.get_betting_tips()
         
@@ -107,7 +113,9 @@ class BetrixBot:
             response += f"📈 Confidence: {tip['confidence']}\n"
             response += f"📝 {tip['reasoning']}\n\n"
         
-        response += self.sports.get_affiliate_links()
+        # Add country-specific affiliate links
+        country_code = user_data.get('country_code', 'GLOBAL')
+        response += self.sports.get_affiliate_links(country_code)
         await update.message.reply_text(response)
     
     async def analyze_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -245,6 +253,64 @@ Use /language to change language"""
         if ADMIN_USERNAME and user.username == ADMIN_USERNAME:
             return True
         return False
+    
+    async def bookmakers_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        user = update.effective_user
+        user_data = self.db.get_user(user.id) or {'country_code': 'GLOBAL'}
+        
+        country_code = user_data.get('country_code', 'GLOBAL')
+        bookmakers = self.sports.get_user_country_bookmakers(country_code)
+        
+        if not bookmakers:
+            await update.message.reply_text("No bookmakers found for your region. Using global options.")
+            bookmakers = self.sports.get_user_country_bookmakers('GLOBAL')
+        
+        response = f"🎰 BOOKMAKERS FOR YOUR REGION ({country_code})\n\n"
+        
+        for i, bookie in enumerate(bookmakers[:8], 1):
+            commission_pct = bookie['commission'] * 100
+            response += f"{i}. {bookie['name']}\n"
+            response += f"   💰 Commission: {commission_pct:.0f}%\n"
+            response += f"   🔗 {bookie['link']}\n\n"
+        
+        response += "\n💡 Tip: Use /setcountry <CODE> to change your country (e.g., /setcountry NG for Nigeria)"
+        await update.message.reply_text(response)
+    
+    async def setcountry_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        user = update.effective_user
+        
+        if not context.args or len(context.args) == 0:
+            await update.message.reply_text(
+                "Please specify your country code.\n\n"
+                "Usage: /setcountry <CODE>\n\n"
+                "Examples:\n"
+                "🇳🇬 /setcountry NG (Nigeria)\n"
+                "🇰🇪 /setcountry KE (Kenya)\n"
+                "🇬🇧 /setcountry GB (UK)\n"
+                "🇺🇸 /setcountry US (USA)\n"
+                "🇧🇷 /setcountry BR (Brazil)\n"
+                "🇮🇳 /setcountry IN (India)\n"
+                "🇿🇦 /setcountry ZA (South Africa)\n"
+                "🇦🇺 /setcountry AU (Australia)"
+            )
+            return
+        
+        country_code = context.args[0].upper()
+        
+        if len(country_code) != 2:
+            await update.message.reply_text("Please use a valid 2-letter country code (e.g., NG, US, GB)")
+            return
+        
+        self.db.update_user_settings(user.id, country_code=country_code)
+        
+        bookmakers = self.sports.get_user_country_bookmakers(country_code)
+        bookmaker_count = len(bookmakers)
+        
+        response = f"✅ Country updated to {country_code}\n\n"
+        response += f"📍 {bookmaker_count} bookmakers available in your region!\n"
+        response += f"Use /bookmakers to see all available betting sites."
+        
+        await update.message.reply_text(response)
     
     async def admin_dashboard_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user = update.effective_user
