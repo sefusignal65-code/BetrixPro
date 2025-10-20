@@ -44,7 +44,25 @@ The system includes a **Flask-based website** providing a live odds dashboard an
 
 ### Recent Changes (October 20, 2025)
 
-**Demonstration Odds Data Fallback System (Latest):**
+**Production-Ready Payment System (Latest):**
+- **Stripe Webhook Integration:** Added `/stripe-webhook` endpoint handling payment confirmations, session completions, and expirations with automatic database updates and tier upgrades.
+- **Comprehensive Payments Table:** New `payments` table tracking all non-crypto transactions (Stripe, Flutterwave) with fields: payment_id, user_id, product_id, tier, amount, payment_method, provider, status, timestamps, metadata.
+- **Enhanced Payment UI:** Complete payment method selection with geo-targeted options:
+  - Global: Credit/Debit cards (Stripe)
+  - Africa (NG, KE, GH, ZA, TZ, UG, RW): Mobile Money (M-Pesa, MTN)
+  - Brazil: PIX (instant transfers)
+  - Mexico: OXXO (cash payments)
+  - India: UPI (PhonePe, Google Pay)
+  - China/HK/TW/SG: Alipay
+  - Worldwide: BTC, ETH, USDT, USDC, BNB
+- **Smart Country Detection:** Automatic local payment method display based on user's country_code, prioritizing regional options while maintaining global fallbacks.
+- **Dual Payment Systems:** Parallel tracking for traditional payments (Stripe/Flutterwave) in `payments` table and crypto transactions in `crypto_payments` table.
+- **Webhook Security:** Stripe signature verification preventing unauthorized payment confirmations.
+- **Automatic Tier Upgrades:** Successful subscription payments automatically update user tier and expiration dates.
+- **Payment Status Tracking:** Real-time status updates (pending → completed → expired) with database persistence.
+- **Database Methods:** Complete CRUD operations for payment management across both traditional and crypto payment systems.
+
+**Demonstration Odds Data Fallback System:**
 - **Honest Labeling:** System now clearly labels data as "demonstration" when The Odds API is unavailable or returns errors, replacing previous misleading "aggregated public sources" claims.
 - **User Guidance:** Console logs and documentation guide users to obtain free API key from The Odds API (500 requests/month free tier).
 - **Realistic Data Structure:** Demonstration data matches real API response format with realistic odds values, team names, and leagues for development/testing.

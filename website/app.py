@@ -196,18 +196,34 @@ def create_checkout_session():
 
 @app.route('/payment-success')
 def payment_success():
-    """Payment success page"""
-    tier = request.args.get('tier')
-    user_id = request.args.get('user_id')
+    """Payment success page - DISPLAY ONLY, NO FULFILLMENT
     
-    if user_id and tier:
-        try:
-            db.update_user_settings(int(user_id), tier=tier)
-        except Exception as e:
-            print(f"Error upgrading user: {e}")
-    
+    SECURITY NOTE: This page does NOT process payments or upgrade users.
+    All fulfillment happens in the verified webhook handler to prevent fraud.
+    """
+    tier = request.args.get('tier', 'premium')
     tier_name = VVIP_PRICING.get(tier, {}).get('name', 'Premium')
-    return f'<html><body style="font-family:sans-serif;text-align:center;padding:50px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);"><div style="background:white;padding:50px;border-radius:15px;max-width:500px;margin:auto;"><div style="font-size:80px">🎉</div><h1>Welcome to {tier_name}!</h1><p>Your subscription is active. Return to the bot and type /settings to see your new tier.</p></div></body></html>'
+    
+    return f'''
+    <html>
+    <head>
+        <meta charset="UTF-8">
+        <title>Payment Successful - BETRIX</title>
+    </head>
+    <body style="font-family:sans-serif;text-align:center;padding:50px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);">
+        <div style="background:white;padding:50px;border-radius:15px;max-width:500px;margin:auto;">
+            <div style="font-size:80px">🎉</div>
+            <h1>Payment Successful!</h1>
+            <p>Your {tier_name} subscription is being activated.</p>
+            <p>You'll receive confirmation in the bot within a few moments.</p>
+            <p><strong>You can now return to Telegram and type /profile to check your status.</strong></p>
+            <div style="margin-top: 30px; padding: 15px; background: #f0f0f0; border-radius: 10px;">
+                <small>⏳ Activation typically takes 5-30 seconds</small>
+            </div>
+        </div>
+    </body>
+    </html>
+    '''
 
 @app.route('/payment-cancel')
 def payment_cancel():
@@ -557,23 +573,20 @@ def crypto_payment_page(payment_id):
 
 @app.route('/crypto-payment-status/<payment_id>')
 def crypto_payment_status(payment_id):
-    """Check crypto payment status and upgrade user if confirmed"""
+    """Check crypto payment status - DISPLAY ONLY
+    
+    SECURITY NOTE: User upgrades happen in the verified webhook handler,
+    not in this publicly accessible status page.
+    """
     tier = request.args.get('tier', 'premium')
     user_id = request.args.get('user_id')
     
-    # Verify payment
+    # Check payment status (read-only, no fulfillment)
     verification = payment_service.verify_nowpayments_payment(payment_id)
     
     if verification.get('verified'):
-        # Payment confirmed! Upgrade user
-        if user_id and tier:
-            try:
-                db.update_user_settings(int(user_id), tier=tier)
-                return redirect(f'/payment-success?tier={tier}&user_id={user_id}')
-            except Exception as e:
-                print(f"Error upgrading user: {e}")
-        
-        return redirect('/payment-success?tier=' + tier)
+        # Payment confirmed! Show success (webhook handles fulfillment)
+        return redirect(f'/payment-success?tier={tier}')
     else:
         # Still waiting - show status page
         status = verification.get('status', 'waiting')
