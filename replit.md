@@ -1,7 +1,7 @@
 # BETRIX Bot - Project Documentation
 
 ### Overview
-BETRIX is an AI-powered sports betting Telegram bot designed for a global audience. It offers multi-language support, AI-driven betting tips, a comprehensive gamification system, and a robust affiliate program integrated with over 40 worldwide bookmakers. The project aims to provide users with an engaging and rewarding betting experience while generating revenue through affiliate commissions and a premium marketplace. Key capabilities include real-time sports data, personalized AI advice, gamified progression (leaderboards, achievements), an integrated e-commerce store for digital products, and extensive local and cryptocurrency payment options.
+BETRIX is an AI-powered sports betting Telegram bot designed for a global audience. It offers multi-language support, AI-driven betting tips, a comprehensive gamification system, and a robust affiliate program integrated with **70+ worldwide bookmakers** (including major operators and smaller regional companies). The project aims to provide users with an engaging and rewarding betting experience while generating revenue through affiliate commissions and a premium marketplace. Key capabilities include real-time sports data, personalized AI advice, gamified progression (leaderboards, achievements), an integrated e-commerce store for digital products, and extensive local and cryptocurrency payment options.
 
 ### User Preferences
 - None recorded yet
@@ -24,7 +24,7 @@ The system includes a **Flask-based website** providing a live odds dashboard an
 - **AI-Powered Interaction:** Multiple AI personas (Casual, Expert, Meme) for diverse user engagement.
 - **Gamification:** Live leaderboards, achievement system (8 badges, 9 XP tiers), live bet tracking, AI transparency dashboard, user profiles, and a points/rewards system.
 - **BETRIX Marketplace:** E-commerce store with 7 premium products, shopping cart, integrated checkout supporting 20+ payment methods, and instant digital product delivery.
-- **Affiliate System:** Integration with 40+ global bookmakers, country-specific recommendations, commission optimization, and detailed bookmaker information (bonuses, features, payment methods).
+- **Affiliate System:** Integration with **70+ global bookmakers** (major brands + smaller regional companies), country-specific recommendations, commission optimization (24-40%), and detailed bookmaker information (bonuses, features, payment methods).
 - **Payment Integration:** Support for 20+ payment methods including local fiat options (M-Pesa, MTN Mobile Money, PIX, Alipay, WeChat Pay, UPI, OXXO) and 300+ cryptocurrencies via NOWPayments.
 - **Real-time Data:** Live sports data and odds from The Odds API.
 - **Multi-language Support:** English, Spanish, Portuguese, French.

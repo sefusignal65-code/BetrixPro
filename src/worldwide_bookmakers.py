@@ -387,6 +387,404 @@ class WorldwideBookmakers:
                 "bonus": "Welcome Package",
                 "min_deposit": "$1 (crypto)",
                 "payment_methods": ["Bitcoin", "Ethereum", "USDT"]
+            },
+            
+            # SMALLER AFRICAN BOOKMAKERS
+            "betlion": {
+                "id": "betlion",
+                "name": "BetLion",
+                "countries": ["KE", "TZ", "UG"],
+                "region": "Africa",
+                "commission": 38,
+                "affiliate_link": "https://www.betlion.co.ke/?ref=BETRIX",
+                "features": ["Mobile Betting", "M-Pesa", "Live Games"],
+                "bonus": "100% Bonus on First Deposit",
+                "min_deposit": "$0.50",
+                "payment_methods": ["M-Pesa", "Airtel Money", "Cards"]
+            },
+            "mozzartbet": {
+                "id": "mozzartbet",
+                "name": "MozzartBet",
+                "countries": ["KE", "UG", "TZ", "ZM"],
+                "region": "Africa",
+                "commission": 36,
+                "affiliate_link": "https://www.mozzartbet.co.ke/?ref=BETRIX",
+                "features": ["High Odds", "Mobile Money", "Jackpots"],
+                "bonus": "Welcome Bonus up to KES 10,000",
+                "min_deposit": "$0.50",
+                "payment_methods": ["M-Pesa", "Airtel Money", "Cards"]
+            },
+            "premierbet": {
+                "id": "premierbet",
+                "name": "Premier Bet",
+                "countries": ["NG", "GH", "CM", "SN", "CI", "BJ", "TG"],
+                "region": "Africa",
+                "commission": 37,
+                "affiliate_link": "https://www.premierbet.com/?ref=BETRIX",
+                "features": ["Mobile Betting", "Live Betting", "Jackpots"],
+                "bonus": "100% First Deposit Bonus",
+                "min_deposit": "$1",
+                "payment_methods": ["Mobile Money", "Cards", "Bank Transfer"]
+            },
+            "betwinner_africa": {
+                "id": "betwinner_africa",
+                "name": "BetWinner",
+                "countries": ["NG", "KE", "GH", "ZA", "TZ", "UG"],
+                "region": "Africa",
+                "commission": 34,
+                "affiliate_link": "https://betwinner.com/?ref=BETRIX",
+                "features": ["Huge Odds", "Live Streaming", "Mobile App"],
+                "bonus": "100% up to €100",
+                "min_deposit": "$1",
+                "payment_methods": ["Mobile Money", "Crypto", "Cards"]
+            },
+            "msport": {
+                "id": "msport",
+                "name": "Msport",
+                "countries": ["NG", "KE", "GH", "ZM"],
+                "region": "Africa",
+                "commission": 38,
+                "affiliate_link": "https://www.msport.com/?ref=BETRIX",
+                "features": ["Fast Payouts", "Live Betting", "Virtual Games"],
+                "bonus": "200% First Deposit Bonus",
+                "min_deposit": "$1",
+                "payment_methods": ["Mobile Money", "Cards", "Bank Transfer"]
+            },
+            "bangbet": {
+                "id": "bangbet",
+                "name": "BangBet",
+                "countries": ["NG", "GH"],
+                "region": "Africa",
+                "commission": 36,
+                "affiliate_link": "https://www.bangbet.com/?ref=BETRIX",
+                "features": ["High Odds", "Quick Deposits", "Live Betting"],
+                "bonus": "100% Welcome Bonus",
+                "min_deposit": "$1",
+                "payment_methods": ["Mobile Money", "USSD", "Cards"]
+            },
+            "paripesa": {
+                "id": "paripesa",
+                "name": "Paripesa",
+                "countries": ["NG", "KE", "TZ", "ZM", "GH"],
+                "region": "Africa",
+                "commission": 35,
+                "affiliate_link": "https://www.paripesa.com/?ref=BETRIX",
+                "features": ["Aviator Game", "Live Casino", "Esports"],
+                "bonus": "100% up to €100",
+                "min_deposit": "$1",
+                "payment_methods": ["Mobile Money", "Crypto", "Cards"]
+            },
+            
+            # SMALLER EUROPEAN BOOKMAKERS
+            "unibet": {
+                "id": "unibet",
+                "name": "Unibet",
+                "countries": ["GB", "IE", "SE", "NO", "DK", "FI", "FR", "IT", "BE", "NL"],
+                "region": "Europe",
+                "commission": 28,
+                "affiliate_link": "https://www.unibet.com/?ref=BETRIX",
+                "features": ["Live Streaming", "Cash Out", "Acca Boost"],
+                "bonus": "Money Back as Bonus up to £40",
+                "min_deposit": "$10",
+                "payment_methods": ["Cards", "PayPal", "Skrill", "Neteller"]
+            },
+            "10bet": {
+                "id": "10bet",
+                "name": "10Bet",
+                "countries": ["GB", "IE", "DE", "IT"],
+                "region": "Europe",
+                "commission": 27,
+                "affiliate_link": "https://www.10bet.com/?ref=BETRIX",
+                "features": ["Live Betting", "Casino", "Competitive Odds"],
+                "bonus": "100% up to £50",
+                "min_deposit": "$10",
+                "payment_methods": ["Cards", "PayPal", "Skrill"]
+            },
+            "betvictor": {
+                "id": "betvictor",
+                "name": "BetVictor",
+                "countries": ["GB", "IE"],
+                "region": "Europe",
+                "commission": 29,
+                "affiliate_link": "https://www.betvictor.com/?ref=BETRIX",
+                "features": ["Enhanced Odds", "Cash Out", "Live Streaming"],
+                "bonus": "Bet £10 Get £40",
+                "min_deposit": "$10",
+                "payment_methods": ["Cards", "PayPal", "Skrill"]
+            },
+            "ladbrokes": {
+                "id": "ladbrokes",
+                "name": "Ladbrokes",
+                "countries": ["GB", "IE", "AU"],
+                "region": "Europe",
+                "commission": 28,
+                "affiliate_link": "https://www.ladbrokes.com/?ref=BETRIX",
+                "features": ["Best Odds Guaranteed", "Acca Insurance", "Live Betting"],
+                "bonus": "Bet £5 Get £20",
+                "min_deposit": "$5",
+                "payment_methods": ["Cards", "PayPal", "Skrill"]
+            },
+            "coral": {
+                "id": "coral",
+                "name": "Coral",
+                "countries": ["GB", "IE"],
+                "region": "Europe",
+                "commission": 27,
+                "affiliate_link": "https://www.coral.co.uk/?ref=BETRIX",
+                "features": ["Acca Insurance", "Odds Boost", "Live Streaming"],
+                "bonus": "Bet £5 Get £20",
+                "min_deposit": "$5",
+                "payment_methods": ["Cards", "PayPal"]
+            },
+            "marathonbet": {
+                "id": "marathonbet",
+                "name": "MarathonBet",
+                "countries": ["GB", "IE", "ES", "PT", "RO", "BG"],
+                "region": "Europe",
+                "commission": 30,
+                "affiliate_link": "https://www.marathonbet.com/?ref=BETRIX",
+                "features": ["High Odds", "Asian Handicap", "Live Betting"],
+                "bonus": "Welcome Bonus",
+                "min_deposit": "$5",
+                "payment_methods": ["Cards", "Skrill", "Neteller"]
+            },
+            
+            # SMALLER AMERICAN BOOKMAKERS
+            "pointsbet": {
+                "id": "pointsbet",
+                "name": "PointsBet",
+                "countries": ["US", "AU"],
+                "region": "North America",
+                "commission": 26,
+                "affiliate_link": "https://pointsbet.com/?ref=BETRIX",
+                "features": ["Points Betting", "Live Betting", "Fast Payouts"],
+                "bonus": "Risk-Free Bet up to $500",
+                "min_deposit": "$10",
+                "payment_methods": ["Cards", "PayPal", "Online Banking"]
+            },
+            "barstool": {
+                "id": "barstool",
+                "name": "Barstool Sportsbook",
+                "countries": ["US"],
+                "region": "North America",
+                "commission": 24,
+                "affiliate_link": "https://www.barstoolsportsbook.com/?ref=BETRIX",
+                "features": ["Barstool Content", "Live Betting", "Parlay+"],
+                "bonus": "Risk-Free Bet up to $1,000",
+                "min_deposit": "$10",
+                "payment_methods": ["Cards", "PayPal"]
+            },
+            "betrivers": {
+                "id": "betrivers",
+                "name": "BetRivers",
+                "countries": ["US"],
+                "region": "North America",
+                "commission": 25,
+                "affiliate_link": "https://www.betrivers.com/?ref=BETRIX",
+                "features": ["iRush Rewards", "Live Betting", "Props Builder"],
+                "bonus": "Second Chance Bet up to $500",
+                "min_deposit": "$10",
+                "payment_methods": ["Cards", "PayPal", "Online Banking"]
+            },
+            "caliente": {
+                "id": "caliente",
+                "name": "Caliente",
+                "countries": ["MX"],
+                "region": "Latin America",
+                "commission": 32,
+                "affiliate_link": "https://www.caliente.mx/?ref=BETRIX",
+                "features": ["Mexican Sports", "Live Betting", "Casino"],
+                "bonus": "Bono de Bienvenida",
+                "min_deposit": "$5",
+                "payment_methods": ["OXXO", "Cards", "SPEI"]
+            },
+            "bet365_br": {
+                "id": "bet365_br",
+                "name": "Bet365 Brasil",
+                "countries": ["BR"],
+                "region": "Latin America",
+                "commission": 30,
+                "affiliate_link": "https://www.bet365.com/br/?ref=BETRIX",
+                "features": ["Live Streaming", "PIX", "Brazilian Sports"],
+                "bonus": "Bônus de Boas-Vindas",
+                "min_deposit": "R$10",
+                "payment_methods": ["PIX", "Cards", "Bank Transfer"]
+            },
+            "rivalo": {
+                "id": "rivalo",
+                "name": "Rivalo",
+                "countries": ["BR", "PE", "CL"],
+                "region": "Latin America",
+                "commission": 31,
+                "affiliate_link": "https://www.rivalo.com/?ref=BETRIX",
+                "features": ["Live Betting", "PIX", "Local Sports"],
+                "bonus": "100% até R$200",
+                "min_deposit": "R$10",
+                "payment_methods": ["PIX", "Cards", "Local Methods"]
+            },
+            
+            # SMALLER ASIAN BOOKMAKERS
+            "dafabet": {
+                "id": "dafabet",
+                "name": "Dafabet",
+                "countries": ["CN", "TH", "VN", "IN", "ID", "MY"],
+                "region": "Asia",
+                "commission": 33,
+                "affiliate_link": "https://www.dafabet.com/?ref=BETRIX",
+                "features": ["Asian Handicap", "Live Casino", "Esports"],
+                "bonus": "Welcome Bonus up to $100",
+                "min_deposit": "$5",
+                "payment_methods": ["Alipay", "WeChat", "Local Banks"]
+            },
+            "m88": {
+                "id": "m88",
+                "name": "M88",
+                "countries": ["CN", "TH", "VN", "ID"],
+                "region": "Asia",
+                "commission": 31,
+                "affiliate_link": "https://www.m88.com/?ref=BETRIX",
+                "features": ["Asian Sports", "Live Dealer", "Mobile App"],
+                "bonus": "Welcome Package",
+                "min_deposit": "$10",
+                "payment_methods": ["Alipay", "WeChat", "Bank Transfer"]
+            },
+            "10cric": {
+                "id": "10cric",
+                "name": "10CRIC",
+                "countries": ["IN", "BD", "NP"],
+                "region": "Asia",
+                "commission": 34,
+                "affiliate_link": "https://www.10cric.com/?ref=BETRIX",
+                "features": ["Cricket Focus", "IPL", "UPI Payments"],
+                "bonus": "Welcome Bonus up to ₹10,000",
+                "min_deposit": "₹300",
+                "payment_methods": ["UPI", "PhonePe", "Paytm", "Google Pay"]
+            },
+            "betway_india": {
+                "id": "betway_india",
+                "name": "Betway India",
+                "countries": ["IN"],
+                "region": "Asia",
+                "commission": 32,
+                "affiliate_link": "https://betway.com/en-in/?ref=BETRIX",
+                "features": ["Cricket Betting", "IPL", "UPI"],
+                "bonus": "Welcome Bonus up to ₹2,500",
+                "min_deposit": "₹200",
+                "payment_methods": ["UPI", "Netbanking", "Paytm"]
+            },
+            "12bet": {
+                "id": "12bet",
+                "name": "12Bet",
+                "countries": ["CN", "TH", "VN", "MY", "ID"],
+                "region": "Asia",
+                "commission": 32,
+                "affiliate_link": "https://www.12bet.com/?ref=BETRIX",
+                "features": ["Asian Handicap", "Live Betting", "Casino"],
+                "bonus": "Welcome Bonus up to $88",
+                "min_deposit": "$10",
+                "payment_methods": ["Alipay", "WeChat", "Local Banks"]
+            },
+            
+            # SMALLER MIDDLE EAST BOOKMAKERS
+            "betfinal": {
+                "id": "betfinal",
+                "name": "Betfinal",
+                "countries": ["AE", "SA", "QA", "KW", "EG"],
+                "region": "Middle East",
+                "commission": 33,
+                "affiliate_link": "https://www.betfinal.com/?ref=BETRIX",
+                "features": ["Crypto Friendly", "Live Betting", "Arabic Interface"],
+                "bonus": "Welcome Bonus up to $100",
+                "min_deposit": "$1",
+                "payment_methods": ["Crypto", "Cards", "Local Methods"]
+            },
+            "22bet_me": {
+                "id": "22bet_me",
+                "name": "22Bet Middle East",
+                "countries": ["AE", "SA", "QA", "KW", "BH", "OM", "EG"],
+                "region": "Middle East",
+                "commission": 34,
+                "affiliate_link": "https://22bet.com/ar/?ref=BETRIX",
+                "features": ["Arabic Support", "Crypto", "Live Streaming"],
+                "bonus": "100% up to $122",
+                "min_deposit": "$1",
+                "payment_methods": ["Crypto", "Cards", "Local Banks"]
+            },
+            
+            # SMALLER OCEANIA BOOKMAKERS
+            "neds": {
+                "id": "neds",
+                "name": "Neds",
+                "countries": ["AU"],
+                "region": "Oceania",
+                "commission": 26,
+                "affiliate_link": "https://www.neds.com.au/?ref=BETRIX",
+                "features": ["Racing Focus", "Same Race Multi", "Cash Out"],
+                "bonus": "Bonus Bet Offers",
+                "min_deposit": "$10",
+                "payment_methods": ["Cards", "POLi", "BPAY"]
+            },
+            "pointsbet_au": {
+                "id": "pointsbet_au",
+                "name": "PointsBet Australia",
+                "countries": ["AU"],
+                "region": "Oceania",
+                "commission": 27,
+                "affiliate_link": "https://www.pointsbet.com.au/?ref=BETRIX",
+                "features": ["Points Betting", "Racing", "Live Betting"],
+                "bonus": "Welcome Offers",
+                "min_deposit": "$10",
+                "payment_methods": ["Cards", "POLi", "BPAY"]
+            },
+            "unibet_au": {
+                "id": "unibet_au",
+                "name": "Unibet Australia",
+                "countries": ["AU"],
+                "region": "Oceania",
+                "commission": 26,
+                "affiliate_link": "https://www.unibet.com.au/?ref=BETRIX",
+                "features": ["Racing", "Sports", "Cash Out"],
+                "bonus": "Bonus Bets",
+                "min_deposit": "$10",
+                "payment_methods": ["Cards", "POLi"]
+            },
+            
+            # MORE GLOBAL CRYPTO BOOKMAKERS
+            "bc_game": {
+                "id": "bc_game",
+                "name": "BC.Game",
+                "countries": ["GLOBAL"],
+                "region": "Global",
+                "commission": 30,
+                "affiliate_link": "https://bc.game/?ref=BETRIX",
+                "features": ["Crypto Only", "No KYC", "Instant Withdrawals"],
+                "bonus": "300% Deposit Bonus",
+                "min_deposit": "$1 (crypto)",
+                "payment_methods": ["Bitcoin", "Ethereum", "USDT", "BNB", "100+ Crypto"]
+            },
+            "rollbit": {
+                "id": "rollbit",
+                "name": "Rollbit",
+                "countries": ["GLOBAL"],
+                "region": "Global",
+                "commission": 29,
+                "affiliate_link": "https://rollbit.com/?ref=BETRIX",
+                "features": ["Crypto Sportsbook", "NFT Casino", "Fast Withdrawals"],
+                "bonus": "Rakeback + Bonuses",
+                "min_deposit": "$1 (crypto)",
+                "payment_methods": ["Bitcoin", "Ethereum", "USDT", "Other Crypto"]
+            },
+            "sportsbet_io": {
+                "id": "sportsbet_io",
+                "name": "Sportsbet.io",
+                "countries": ["GLOBAL"],
+                "region": "Global",
+                "commission": 31,
+                "affiliate_link": "https://sportsbet.io/?ref=BETRIX",
+                "features": ["Crypto Sports", "No Limits", "Instant Payouts"],
+                "bonus": "Daily Promotions",
+                "min_deposit": "$1 (crypto)",
+                "payment_methods": ["Bitcoin", "Ethereum", "USDT", "Other Crypto"]
             }
         }
     
