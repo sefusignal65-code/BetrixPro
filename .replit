@@ -22,22 +22,22 @@ args = "BETRIX Website"
 name = "BETRIX Website"
 author = "agent"
 
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "python website/app.py"
-waitForPort = 5000
-
 [workflows.workflow.metadata]
 outputType = "webview"
 
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd website && gunicorn --bind=0.0.0.0:5000 --workers=2 --timeout=120 --reuse-port app:app"
+waitForPort = 5000
+
 [deployment]
-deploymentTarget = "vm"
-run = ["python", "website/app.py"]
+deploymentTarget = "autoscale"
+run = ["gunicorn", "--bind=0.0.0.0:5000", "--workers=4", "--timeout=120", "--reuse-port", "website.app:app"]
 
 [[ports]]
 localPort = 5000
 externalPort = 80
 
 [[ports]]
-localPort = 38201
+localPort = 40631
 externalPort = 3000

@@ -81,20 +81,26 @@ def process_updates():
         loop.close()
 
 def initialize_bot():
-    """Start the background bot processing thread"""
+    """Start the background bot processing thread - non-blocking"""
     global processing_thread
     if TELEGRAM_BOT_TOKEN and processing_thread is None:
         processing_thread = Thread(target=process_updates, daemon=True)
         processing_thread.start()
-        import time
-        # Wait longer for bot to fully initialize
-        for i in range(10):  # Wait up to 5 seconds
-            time.sleep(0.5)
-            if telegram_app is not None:
-                break
-        print("🚀 Bot processing thread started")
+        print("🚀 Bot processing thread started (initializing in background)")
     else:
         print("⚠️  Bot not started (token missing or already running)")
+
+def startup_tasks():
+    """Run startup tasks asynchronously after Flask is ready"""
+    import time
+    time.sleep(2)  # Give Flask time to start
+    print("🔄 Starting background tasks...")
+    initialize_bot()
+    
+    # Start watchdog monitoring
+    from src.watchdog import system_watchdog
+    system_watchdog.start()
+    print("✅ Background tasks initialized")
 
 @app.route('/')
 def index():
@@ -119,7 +125,16 @@ def favicon():
 
 @app.route('/health')
 def health():
-    """Enhanced health check with self-healing status"""
+    """Lightweight health check for deployment - returns immediately"""
+    return jsonify({
+        "status": "healthy",
+        "service": "BETRIX",
+        "timestamp": __import__('datetime').datetime.now().isoformat()
+    }), 200
+
+@app.route('/health/detailed')
+def health_detailed():
+    """Enhanced health check with full system status"""
     health_report = self_healing_monitor.get_health_report()
     health_report["service"] = "BETRIX"
     health_report["bot_initialized"] = telegram_app is not None
@@ -840,14 +855,16 @@ def get_platform_stats():
         }
     })
 
+# Start background initialization in a separate thread when app loads
+_startup_thread = None
+if not _startup_thread:
+    _startup_thread = Thread(target=startup_tasks, daemon=True)
+    _startup_thread.start()
+
 if __name__ == '__main__':
     print("🌐 BETRIX Website starting...")
     print("📊 Live odds dashboard available at http://0.0.0.0:5000")
-    
-    initialize_bot()
-    
-    # Start watchdog monitoring
-    system_watchdog.start()
+    print("⏳ Bot and watchdog will initialize in background...")
     
     deployment_mode = os.getenv('REPL_DEPLOYMENT', 'false').lower() == 'true'
     
