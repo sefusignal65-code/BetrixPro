@@ -109,10 +109,23 @@ referrals: id, referrer_id, referred_id, commission_earned, timestamp
 7. Payment gateway
 8. Production deployment optimization
 
+## Deployment Configuration
+- **Type**: Autoscale (Cloud Run)
+- **Run Command**: `python3 website/app.py`
+- **Bot Mode**: Webhook-based (integrated in Flask app)
+- **Health Check**: Available at `/health` endpoint
+- **Port**: 5000 (forwarded to external port 80)
+
+### Post-Deployment Steps:
+1. Deploy using Replit Deploy button
+2. Set Telegram webhook to: `https://your-deployment-url/telegram-webhook`
+3. Verify webhook: `https://api.telegram.org/bot<TOKEN>/getWebhookInfo`
+
 ## Known Issues
 - API keys must be configured before running
 - LSP type warnings (non-critical, false positives from type checker)
 - Currently using mock data (add API_SPORTS_KEY for live data)
+- Telegram webhook must be configured after deployment
 - Optional: Enable Telegram Markdown/HTML parse mode for bold affiliate text
 
 ## User Preferences

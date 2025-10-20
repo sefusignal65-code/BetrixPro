@@ -2,12 +2,16 @@ from flask import Flask, render_template, jsonify, request
 from flask_cors import CORS
 import sys
 import os
+import asyncio
+from telegram import Update
+from telegram.ext import Application
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.database import Database
 from src.sports_service import SportsDataService
-from src.config import BETTING_SITES
+from src.config import BETTING_SITES, TELEGRAM_BOT_TOKEN
+from src.bot import BetrixBot
 
 app = Flask(__name__)
 CORS(app)
@@ -15,9 +19,43 @@ CORS(app)
 db = Database()
 sports = SportsDataService()
 
+bot_instance = None
+telegram_app = None
+
+def initialize_bot():
+    global bot_instance, telegram_app
+    if TELEGRAM_BOT_TOKEN and not bot_instance:
+        bot_instance = BetrixBot()
+        telegram_app = bot_instance.app
+        print("✅ Telegram bot initialized in webhook mode")
+    else:
+        print("⚠️  Telegram bot not initialized (token missing or already initialized)")
+
 @app.route('/')
 def index():
     return render_template('index.html')
+
+@app.route('/health')
+def health():
+    return jsonify({"status": "healthy", "service": "BETRIX"}), 200
+
+@app.route('/telegram-webhook', methods=['POST'])
+def telegram_webhook():
+    if not telegram_app:
+        return jsonify({"error": "Bot not initialized"}), 503
+    
+    try:
+        update = Update.de_json(request.get_json(force=True), telegram_app.bot)
+        
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        loop.run_until_complete(telegram_app.process_update(update))
+        loop.close()
+        
+        return jsonify({"status": "ok"}), 200
+    except Exception as e:
+        print(f"Error processing webhook: {e}")
+        return jsonify({"error": str(e)}), 500
 
 @app.route('/api/live-matches')
 def get_live_matches():
@@ -58,4 +96,14 @@ def get_platform_stats():
 if __name__ == '__main__':
     print("🌐 BETRIX Website starting...")
     print("📊 Live odds dashboard available at http://0.0.0.0:5000")
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    
+    initialize_bot()
+    
+    deployment_mode = os.getenv('REPL_DEPLOYMENT', 'false').lower() == 'true'
+    
+    if deployment_mode:
+        print("🚀 Running in DEPLOYMENT mode (webhook)")
+        app.run(host='0.0.0.0', port=5000, debug=False)
+    else:
+        print("🔧 Running in DEVELOPMENT mode (webhook)")
+        app.run(host='0.0.0.0', port=5000, debug=True)
