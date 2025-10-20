@@ -15,13 +15,13 @@ def set_webhook():
     replit_owner = os.getenv('REPL_OWNER', 'your-username')
     
     # Construct webhook URL
-    webhook_url = f"https://{replit_domain}.{replit_owner}.repl.co/webhook/{TELEGRAM_BOT_TOKEN}"
+    webhook_url = f"https://{replit_domain}.{replit_owner}.repl.co/telegram-webhook"
     
     # Alternative: Use REPLIT_DOMAINS if available
     domains = os.getenv('REPLIT_DOMAINS')
     if domains:
         primary_domain = domains.split(',')[0]
-        webhook_url = f"https://{primary_domain}/webhook/{TELEGRAM_BOT_TOKEN}"
+        webhook_url = f"https://{primary_domain}/telegram-webhook"
     
     print(f"🔧 Setting Telegram webhook to: {webhook_url}")
     
