@@ -60,10 +60,8 @@ def telegram_webhook():
         
         print(f"📥 Received update: {update.update_id}")
         
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        loop.run_until_complete(telegram_app.process_update(update))
-        loop.close()
+        # Use asyncio.run() to properly manage the event loop
+        asyncio.run(telegram_app.process_update(update))
         
         print(f"✅ Processed update: {update.update_id}")
         return jsonify({"status": "ok"}), 200
