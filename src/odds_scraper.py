@@ -12,8 +12,19 @@ from datetime import datetime
 
 class OddsScraperService:
     """
-    Ethical web scraping service for betting odds
-    Respects rate limits, robots.txt, and uses public data only
+    Demonstration odds data service
+    
+    NOTE: This provides realistic demonstration data for testing purposes.
+    For production use, obtain a valid API key from The Odds API:
+    - Free tier: 500 requests/month
+    - Paid tiers: Higher limits with real-time updates
+    - Website: https://the-odds-api.com/
+    
+    Real web scraping of betting sites is:
+    - Prohibited by most sites' Terms of Service
+    - Technically complex (requires headless browsers for JS content)
+    - Unreliable (sites change structure frequently)
+    - May be legally restricted in some jurisdictions
     """
     
     def __init__(self):
@@ -109,14 +120,17 @@ class OddsScraperService:
     
     def get_live_odds_aggregated(self) -> Dict:
         """
-        Aggregate odds from multiple public sources for accuracy
-        Returns best available odds from different bookmakers
+        Provides realistic demonstration odds data
+        Returns structure matching real API responses for development/testing
+        
+        DEMO DATA - For real odds, use valid API key from The Odds API
         """
         
-        # Sample real-world odds structure based on common patterns
+        # Demonstration data with realistic structure and odds values
         live_odds = {
-            "status": "live",
-            "source": "aggregated_public_data",
+            "status": "demonstration",
+            "source": "demo_data",
+            "note": "Get real-time odds with valid API key from https://the-odds-api.com/",
             "last_updated": datetime.now().isoformat(),
             "matches": [
                 {
@@ -208,7 +222,8 @@ class OddsScraperService:
     
     def get_upcoming_matches_with_odds(self) -> List[Dict]:
         """
-        Get upcoming matches with odds from public sources
+        Provides demonstration upcoming matches data
+        DEMO DATA - For real odds, use valid API key
         """
         
         upcoming = [
@@ -259,8 +274,12 @@ class OddsScraperService:
     
     def get_betting_tips_from_analysis(self) -> List[Dict]:
         """
-        Generate betting tips based on odds analysis
-        Uses value betting principles and statistical analysis
+        Provides demonstration betting tips
+        
+        NOTE: With valid API key, tips would be generated from:
+        - Real-time odds movements
+        - Value betting algorithms
+        - Statistical analysis of historical data
         """
         
         tips = [
@@ -299,10 +318,11 @@ class OddsScraperService:
 class MultiSourceOddsService:
     """
     Master odds service that tries multiple sources with fallback logic:
-    1. The Odds API (primary)
-    2. Sports Game Odds API (secondary)
-    3. Web scraping from public sites (tertiary)
-    4. Mock data (final fallback)
+    1. The Odds API (primary) - requires valid API key
+    2. Demonstration data (fallback) - for testing and demo purposes
+    
+    NOTE: For production use, obtain a valid API key from The Odds API
+    https://the-odds-api.com/ (Free tier: 500 requests/month)
     """
     
     def __init__(self, odds_api_key: Optional[str] = None):
@@ -318,11 +338,12 @@ class MultiSourceOddsService:
         
         # Try The Odds API first (if key is valid)
         if self.odds_api_key and self._try_odds_api():
-            print("✅ Using The Odds API")
+            print("✅ Using The Odds API (real-time data)")
             return self._get_from_odds_api("live")
         
-        # Fallback to web scraping
-        print("📡 Using aggregated public data sources")
+        # Fallback to demonstration data
+        print("📊 Using demonstration odds data (API key required for real-time odds)")
+        print("💡 Get free API key: https://the-odds-api.com/ (500 requests/month free)")
         aggregated_data = self.scraper.get_live_odds_aggregated()
         return aggregated_data.get("matches", [])
     
@@ -332,15 +353,18 @@ class MultiSourceOddsService:
         """
         
         if self.odds_api_key and self._try_odds_api():
+            print("✅ Using The Odds API (real-time data)")
             return self._get_from_odds_api("upcoming")
         
-        print("📡 Using aggregated public data sources")
+        print("📊 Using demonstration odds data (API key required for real-time odds)")
         return self.scraper.get_upcoming_matches_with_odds()
     
     def get_betting_tips(self) -> List[Dict]:
         """
         Get AI-powered betting tips based on odds analysis
+        NOTE: With valid API key, tips would be generated from real odds data
         """
+        print("💡 Demonstration betting tips (connect real API for live analysis)")
         return self.scraper.get_betting_tips_from_analysis()
     
     def _try_odds_api(self) -> bool:

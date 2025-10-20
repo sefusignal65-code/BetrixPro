@@ -77,13 +77,12 @@ class SportsDataService:
             if live_matches:
                 return live_matches[:3]
         
-        # Fallback to multi-source odds (web scraping + public data)
-        print("📡 Fetching live odds from aggregated public sources...")
+        # Fallback to demonstration data
         multi_source_matches = self.multi_source_odds.get_live_matches()
         if multi_source_matches:
             return [self._format_multi_source_match(m, is_live=True) for m in multi_source_matches[:3]]
         
-        # Final fallback to mock data
+        # Final fallback
         return self._get_mock_live_matches()
     
     def _is_game_live(self, game: Dict) -> bool:
@@ -182,18 +181,16 @@ class SportsDataService:
             if upcoming_matches:
                 return sorted(upcoming_matches, key=lambda x: x["kickoff"])[:5]
         
-        # Fallback to multi-source odds
-        print("📡 Fetching upcoming matches from aggregated public sources...")
+        # Fallback to demonstration data
         multi_source_matches = self.multi_source_odds.get_upcoming_matches()
         if multi_source_matches:
             return [self._format_multi_source_match(m, is_live=False) for m in multi_source_matches[:5]]
         
-        # Final fallback to mock data
+        # Final fallback
         return self._get_mock_upcoming_matches()
     
     def get_betting_tips(self) -> List[Dict]:
-        # Try to get real tips from multi-source analysis
-        print("📡 Fetching AI-analyzed betting tips...")
+        # Get demonstration tips (with valid API key, would use real data)
         multi_source_tips = self.multi_source_odds.get_betting_tips()
         if multi_source_tips:
             return multi_source_tips
