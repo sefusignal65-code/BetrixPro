@@ -259,6 +259,11 @@ Use /language to change language"""
             await self.handle_country_selection(update, context)
             return
         
+        # Route bookmaker selection to dedicated handler
+        if query.data.startswith("bookie_"):
+            await self.handle_bookmaker_selection(update, context)
+            return
+        
         await query.answer()
         
         user = update.effective_user
@@ -363,35 +368,117 @@ Use /language to change language"""
             )
             return
         
+        await self._show_bookmaker_list(update, country_code, country_name, bookmakers_list)
+    
+    async def _show_bookmaker_list(self, update: Update, country_code: str, country_name: str, bookmakers_list: list, page: int = 0):
+        """Display paginated bookmaker list with clickable buttons"""
+        items_per_page = 10
+        start_idx = page * items_per_page
+        end_idx = start_idx + items_per_page
+        current_page_bookmakers = bookmakers_list[start_idx:end_idx]
+        
         response = f"🎰 **BOOKMAKERS FOR {country_name.upper()}**\n\n"
-        response += f"📍 Found **{len(bookmakers_list)} bookmakers** available in your region\n\n"
+        response += f"📍 Found **{len(bookmakers_list)} bookmakers** in your region\n\n"
+        response += "💡 Click any bookmaker to view full details:\n\n"
         
-        # Show top bookmakers (sorted by commission)
-        for i, bookie in enumerate(bookmakers_list[:8], 1):
-            response += f"**{i}. {bookie['name']}**\n"
-            response += f"   💰 Our Commission: {bookie['commission']}%\n"
-            response += f"   🎁 Bonus: {bookie['bonus']}\n"
-            response += f"   💵 Min Deposit: {bookie['min_deposit']}\n"
-            
-            # Show top features
-            features = bookie['features'][:3]
-            response += f"   ⭐ Features: {', '.join(features)}\n"
-            
-            # Show payment methods
-            methods = bookie['payment_methods'][:4]
-            response += f"   💳 Payments: {', '.join(methods)}\n"
-            response += f"   🔗 {bookie['affiliate_link']}\n\n"
+        # Create buttons for each bookmaker
+        keyboard = []
+        for i, bookie in enumerate(current_page_bookmakers, start=start_idx + 1):
+            button_text = f"{i}. {bookie['name']} ({bookie['commission']}%)"
+            keyboard.append([InlineKeyboardButton(button_text, callback_data=f"bookie_{bookie['id']}_{country_code}")])
         
-        if len(bookmakers_list) > 8:
-            response += f"_+ {len(bookmakers_list) - 8} more available_\n\n"
+        # Add pagination if needed
+        nav_buttons = []
+        if page > 0:
+            nav_buttons.append(InlineKeyboardButton("⬅️ Previous", callback_data=f"bookie_page_{country_code}_{page-1}"))
+        if end_idx < len(bookmakers_list):
+            nav_buttons.append(InlineKeyboardButton("Next ➡️", callback_data=f"bookie_page_{country_code}_{page+1}"))
+        if nav_buttons:
+            keyboard.append(nav_buttons)
         
-        response += "💡 **TIP:** Bookmakers are sorted by our commission (higher = better for you!)\n\n"
+        # Add change country button
+        keyboard.append([InlineKeyboardButton("🌍 Change Country", callback_data="country_menu")])
         
-        # Add button to change country
-        keyboard = [[InlineKeyboardButton("🌍 Change Country", callback_data="country_menu")]]
         reply_markup = InlineKeyboardMarkup(keyboard)
         
-        await update.message.reply_text(response, reply_markup=reply_markup, parse_mode='Markdown')
+        if update.callback_query:
+            await update.callback_query.edit_message_text(response, reply_markup=reply_markup, parse_mode='Markdown')
+        else:
+            await update.message.reply_text(response, reply_markup=reply_markup, parse_mode='Markdown')
+    
+    async def _show_bookmaker_details(self, update: Update, bookmaker_id: str, country_code: str):
+        """Show detailed information about a specific bookmaker"""
+        query = update.callback_query
+        
+        # Get bookmaker details
+        bookmaker = self.bookmakers.bookmakers.get(bookmaker_id)
+        
+        if not bookmaker:
+            await query.answer("Bookmaker not found!", show_alert=True)
+            return
+        
+        country_name = self.geo.get_country_name(country_code) if country_code != "GLOBAL" else "Global"
+        
+        response = f"🎰 **{bookmaker['name']}**\n\n"
+        response += f"📍 Region: {bookmaker['region']}\n"
+        response += f"💰 **Our Commission: {bookmaker['commission']}%**\n\n"
+        
+        response += f"🎁 **Welcome Bonus:**\n{bookmaker['bonus']}\n\n"
+        
+        response += f"💵 **Minimum Deposit:** {bookmaker['min_deposit']}\n\n"
+        
+        response += f"⭐ **Key Features:**\n"
+        for feature in bookmaker['features']:
+            response += f"  • {feature}\n"
+        response += "\n"
+        
+        response += f"💳 **Payment Methods:**\n"
+        for method in bookmaker['payment_methods']:
+            response += f"  • {method}\n"
+        response += "\n"
+        
+        response += f"🔗 **Sign Up Link:**\n{bookmaker['affiliate_link']}\n\n"
+        
+        response += "💡 Use this link to sign up and we earn commission on your bets!"
+        
+        # Add buttons
+        keyboard = [
+            [InlineKeyboardButton("🌐 Visit Website", url=bookmaker['affiliate_link'])],
+            [InlineKeyboardButton("« Back to List", callback_data=f"bookie_list_{country_code}")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await query.edit_message_text(response, reply_markup=reply_markup, parse_mode='Markdown')
+    
+    async def handle_bookmaker_selection(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle bookmaker button clicks"""
+        query = update.callback_query
+        await query.answer()
+        
+        data = query.data
+        
+        if data.startswith("bookie_list_"):
+            # Back to bookmaker list
+            country_code = data.replace("bookie_list_", "")
+            country_name = self.geo.get_country_name(country_code) if country_code != "GLOBAL" else "Global"
+            bookmakers_list = self.bookmakers.get_bookmakers_for_country(country_code)
+            await self._show_bookmaker_list(update, country_code, country_name, bookmakers_list, page=0)
+        
+        elif data.startswith("bookie_page_"):
+            # Pagination
+            parts = data.replace("bookie_page_", "").split("_")
+            country_code = parts[0]
+            page = int(parts[1])
+            country_name = self.geo.get_country_name(country_code) if country_code != "GLOBAL" else "Global"
+            bookmakers_list = self.bookmakers.get_bookmakers_for_country(country_code)
+            await self._show_bookmaker_list(update, country_code, country_name, bookmakers_list, page=page)
+        
+        elif data.startswith("bookie_"):
+            # View bookmaker details
+            parts = data.replace("bookie_", "").split("_")
+            bookmaker_id = parts[0]
+            country_code = parts[1] if len(parts) > 1 else "GLOBAL"
+            await self._show_bookmaker_details(update, bookmaker_id, country_code)
     
     async def setcountry_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Set user's country for localized bookmaker recommendations"""
