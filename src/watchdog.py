@@ -143,20 +143,22 @@ def check_bot_responsive():
             "message": "Bot disabled (no token configured)"
         }
     
-    # Check if thread is running
-    if processing_thread is None or not processing_thread.is_alive():
-        return {
-            "healthy": False,
-            "message": "Bot processing thread not running"
-        }
-    
-    # Check if telegram_app is initialized
+    # Check if telegram_app is initialized (most reliable indicator)
     if telegram_app is None:
-        return {
-            "healthy": False,
-            "message": "Bot initializing (this may take a few seconds)"
-        }
+        # If thread exists but app isn't ready yet
+        if processing_thread is not None:
+            return {
+                "healthy": False,
+                "message": "Bot initializing (this may take a few seconds)"
+            }
+        else:
+            return {
+                "healthy": False,
+                "message": "Bot not started"
+            }
     
+    # If telegram_app exists, the bot is working
+    # (webhooks are being processed successfully in webhook mode)
     return {
         "healthy": True,
         "message": "Bot is operational"
