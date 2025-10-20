@@ -3,7 +3,8 @@ from flask_cors import CORS
 import sys
 import os
 import asyncio
-import threading
+from queue import Queue
+from threading import Thread
 from telegram import Update
 from telegram.ext import Application
 
@@ -13,6 +14,8 @@ from src.database import Database
 from src.sports_service import SportsDataService
 from src.config import BETTING_SITES, TELEGRAM_BOT_TOKEN
 from src.bot import BetrixBot
+from src.self_healing import self_healing_monitor
+from src.watchdog import system_watchdog
 
 app = Flask(__name__)
 CORS(app)
@@ -20,35 +23,66 @@ CORS(app)
 db = Database()
 sports = SportsDataService()
 
+# Bot state
 bot_instance = None
 telegram_app = None
-bot_initialized = False
-bot_loop = None
+update_queue = Queue()
+processing_thread = None
 
-async def async_initialize_bot():
-    global bot_instance, telegram_app, bot_initialized
-    if TELEGRAM_BOT_TOKEN and not bot_initialized:
-        bot_instance = BetrixBot()
-        telegram_app = bot_instance.app
+def process_updates():
+    """Background thread to process Telegram updates"""
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+    
+    global bot_instance, telegram_app
+    bot_instance = BetrixBot()
+    telegram_app = bot_instance.app
+    
+    async def init_and_process():
         await telegram_app.initialize()
-        bot_initialized = True
         print("✅ Telegram bot initialized in webhook mode")
-    else:
-        print("⚠️  Telegram bot not initialized (token missing or already initialized)")
-
-def run_bot_loop():
-    global bot_loop
-    bot_loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(bot_loop)
-    bot_loop.run_until_complete(async_initialize_bot())
-    bot_loop.run_forever()
+        
+        while True:
+            try:
+                update_data = await asyncio.get_event_loop().run_in_executor(
+                    None, update_queue.get, True, None
+                )
+                
+                if update_data is None:  # Shutdown signal
+                    break
+                
+                update = Update.de_json(update_data, telegram_app.bot)
+                print(f"📥 Processing update: {update.update_id}")
+                await telegram_app.process_update(update)
+                print(f"✅ Processed update: {update.update_id}")
+            except Exception as e:
+                print(f"❌ Error processing update: {e}")
+                import traceback
+                traceback.print_exc()
+                
+                # Log error to self-healing monitor
+                self_healing_monitor.log_error(
+                    error_type=type(e).__name__,
+                    error_message=str(e),
+                    context={"update_id": update.update_id if 'update' in locals() else "unknown"}
+                )
+    
+    try:
+        loop.run_until_complete(init_and_process())
+    finally:
+        loop.close()
 
 def initialize_bot():
-    if TELEGRAM_BOT_TOKEN:
-        bot_thread = threading.Thread(target=run_bot_loop, daemon=True)
-        bot_thread.start()
+    """Start the background bot processing thread"""
+    global processing_thread
+    if TELEGRAM_BOT_TOKEN and processing_thread is None:
+        processing_thread = Thread(target=process_updates, daemon=True)
+        processing_thread.start()
         import time
-        time.sleep(2)  # Wait for initialization
+        time.sleep(2)  # Wait for bot initialization
+        print("🚀 Bot processing thread started")
+    else:
+        print("⚠️  Bot not started (token missing or already running)")
 
 @app.route('/')
 def index():
@@ -56,29 +90,59 @@ def index():
 
 @app.route('/health')
 def health():
-    return jsonify({"status": "healthy", "service": "BETRIX"}), 200
+    """Enhanced health check with self-healing status"""
+    health_report = self_healing_monitor.get_health_report()
+    health_report["service"] = "BETRIX"
+    health_report["bot_initialized"] = telegram_app is not None
+    return jsonify(health_report), 200
+
+@app.route('/api/diagnostics')
+def diagnostics():
+    """AI-powered error analytics and system diagnostics"""
+    analytics = self_healing_monitor.get_error_analytics()
+    return jsonify({
+        "success": True,
+        "data": analytics
+    })
+
+@app.route('/api/error-logs')
+def error_logs():
+    """Recent error logs with AI insights"""
+    recent_errors = list(self_healing_monitor.error_history)[-20:]
+    return jsonify({
+        "success": True,
+        "data": {
+            "errors": recent_errors,
+            "total_logged": len(self_healing_monitor.error_history),
+            "auto_fixes_available": len(self_healing_monitor.recovery_actions)
+        }
+    })
+
+@app.route('/api/watchdog-status')
+def watchdog_status():
+    """System watchdog monitoring status"""
+    status = system_watchdog.get_status()
+    return jsonify({
+        "success": True,
+        "data": status
+    })
 
 @app.route('/telegram-webhook', methods=['POST'])
 def telegram_webhook():
-    if not telegram_app or not bot_initialized or not bot_loop:
+    """Non-blocking webhook handler - queues updates for background processing"""
+    if not telegram_app:
         return jsonify({"error": "Bot not initialized"}), 503
     
     try:
         json_data = request.get_json(force=True)
-        update = Update.de_json(json_data, telegram_app.bot)
         
-        print(f"📥 Received update: {update.update_id}")
+        # Non-blocking: queue the update for background processing
+        update_queue.put(json_data)
         
-        # Schedule the update processing on the bot's event loop
-        asyncio.run_coroutine_threadsafe(
-            telegram_app.process_update(update),
-            bot_loop
-        ).result(timeout=30)
-        
-        print(f"✅ Processed update: {update.update_id}")
+        # Return immediately - don't block Flask
         return jsonify({"status": "ok"}), 200
     except Exception as e:
-        print(f"❌ Error processing webhook: {e}")
+        print(f"❌ Error receiving webhook: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({"error": str(e)}), 500
@@ -125,6 +189,9 @@ if __name__ == '__main__':
     
     initialize_bot()
     
+    # Start watchdog monitoring
+    system_watchdog.start()
+    
     deployment_mode = os.getenv('REPL_DEPLOYMENT', 'false').lower() == 'true'
     
     if deployment_mode:
@@ -132,4 +199,5 @@ if __name__ == '__main__':
         app.run(host='0.0.0.0', port=5000, debug=False)
     else:
         print("🔧 Running in DEVELOPMENT mode (webhook)")
-        app.run(host='0.0.0.0', port=5000, debug=True)
+        # Disable Flask reloader to prevent event loop issues
+        app.run(host='0.0.0.0', port=5000, debug=False, use_reloader=False)
