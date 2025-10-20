@@ -426,7 +426,8 @@ Use /language to change language"""
             await query.delete_message()
         elif query.data.startswith("store_pay_"):
             # Format: store_pay_{product_id}_{payment_method}
-            parts = query.data.replace("store_pay_", "").split("_", 1)
+            # Use rsplit to split from right since product_id may contain underscores
+            parts = query.data.replace("store_pay_", "").rsplit("_", 1)
             if len(parts) == 2:
                 product_id, payment_method = parts
                 await self.handle_store_payment(update, context, product_id, payment_method)
