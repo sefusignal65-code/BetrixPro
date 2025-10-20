@@ -95,24 +95,22 @@ def initialize_bot():
         print("⚠️  Bot not started (token missing or already running)")
 
 def startup_tasks():
-    """Run startup tasks asynchronously after Flask is ready"""
-    import time
-    import os
-    
-    # Only start bot in production or when explicitly requested
-    # Skip during health checks
-    if os.getenv('REPL_DEPLOYMENT') != 'true':
-        # In development, wait for server to be ready
-        time.sleep(3)
-    
-    print("🔄 Starting background tasks...")
-    initialize_bot()
-    
-    # Start watchdog monitoring
-    from src.watchdog import system_watchdog
-    system_watchdog.start()
-    print("🐕 Watchdog monitoring started")
-    print("✅ Background tasks initialized")
+    """Run startup tasks in background - NON-BLOCKING"""
+    try:
+        print("🔄 Starting background tasks...")
+        initialize_bot()
+        
+        # Start watchdog monitoring (optional, can fail gracefully)
+        try:
+            from src.watchdog import system_watchdog
+            system_watchdog.start()
+            print("🐕 Watchdog monitoring started")
+        except Exception as e:
+            print(f"⚠️  Watchdog disabled: {e}")
+        
+        print("✅ Background tasks initialized")
+    except Exception as e:
+        print(f"⚠️  Background tasks failed (non-critical): {e}")
 
 @app.route('/')
 def index():
@@ -867,21 +865,17 @@ def get_platform_stats():
         }
     })
 
-# Start background initialization only after app is ready
-# This prevents blocking health checks during deployment
-def delayed_startup():
-    """Delayed startup to allow health checks to pass first"""
-    import time
-    import os
-    
-    # Wait for Flask to be fully ready
-    time.sleep(5 if os.getenv('REPL_DEPLOYMENT') == 'true' else 2)
-    startup_tasks()
+# Initialize background tasks on first request (lazy initialization)
+_background_initialized = False
 
-_startup_thread = None
-if not _startup_thread:
-    _startup_thread = Thread(target=delayed_startup, daemon=True)
-    _startup_thread.start()
+@app.before_request
+def lazy_init():
+    """Initialize background tasks on first request - non-blocking"""
+    global _background_initialized
+    if not _background_initialized and TELEGRAM_BOT_TOKEN:
+        _background_initialized = True
+        # Start in background thread - doesn't block request
+        Thread(target=startup_tasks, daemon=True).start()
 
 if __name__ == '__main__':
     print("🌐 BETRIX Website starting...")
