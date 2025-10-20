@@ -8,6 +8,16 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 **Last Updated**: October 20, 2025
 
 ## Recent Changes
+- **2025-10-20 MIDNIGHT**: Cryptocurrency Payment Integration
+  - **NOWPayments integration** for Bitcoin, Ethereum, USDT, USDC, BNB
+  - **300+ cryptocurrencies supported** with 0.5% fees (lowest in industry)
+  - **Global payment option** available to users in all countries
+  - **Beautiful crypto payment pages** with QR codes and copy-paste addresses
+  - **Auto-payment verification** via NOWPayments webhooks
+  - **Real-time payment status** with auto-refresh and status tracking
+  - **Secure HMAC verification** for webhook authenticity
+  - **20+ total payment methods** now available (fiat + crypto)
+
 - **2025-10-20 LATE NIGHT**: Local Payment Methods Integration
   - **Multi-provider payment system** supporting Stripe + Flutterwave
   - **African mobile money**: M-Pesa, MTN Mobile Money, Airtel Money via Flutterwave
@@ -17,7 +27,7 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
   - **Mexico OXXO**: Cash payments at 18,000+ stores via Stripe
   - **Auto-currency conversion**: Shows prices in local currency (NGN, KES, BRL, MXN, etc.)
   - **Smart payment routing**: Users see only methods available in their country
-  - **15+ payment methods** across Africa, LATAM, Asia, and global markets
+  - **15+ fiat payment methods** across Africa, LATAM, Asia, and global markets
 
 - **2025-10-20 EVENING**: Worldwide Fixtures & Country-Specific Monetization
   - **The Odds API integration** for real-time worldwide betting data (30+ sports, 50+ bookmakers)
@@ -108,6 +118,8 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 - `/settings` - User settings
 - `/bookmakers` - Show bookmakers for your region
 - `/setcountry` - Set your country (e.g., /setcountry NG)
+- `/subscribe` - View subscription tiers and pricing
+- `/upgrade` - Upgrade to Premium/VVIP with 20+ payment methods
 
 ### Admin Commands
 - `/admin_dashboard` - Platform overview with metrics
@@ -126,6 +138,8 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 - `STRIPE_SECRET_KEY`: For global payments (cards, PIX, Alipay, OXXO, UPI)
 - `FLUTTERWAVE_SECRET_KEY`: For African mobile money and local payments
 - `FLUTTERWAVE_PUBLIC_KEY`: For Flutterwave frontend integration
+- `NOWPAYMENTS_API_KEY`: For cryptocurrency payments (BTC, ETH, USDT, etc.)
+- `NOWPAYMENTS_IPN_SECRET`: For NOWPayments webhook verification
 
 ### Getting THE_ODDS_API_KEY (Free Tier Available!)
 1. Visit: https://the-odds-api.com/
@@ -158,6 +172,17 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 5. **Supported countries**: Nigeria, Ghana, Kenya, South Africa, Tanzania, Uganda, Rwanda
 6. **Methods**: M-Pesa, MTN Mobile Money, Airtel Money, bank transfers, cards, USSD
 
+**NOWPayments (Global - Cryptocurrency)**
+1. Sign up: https://nowpayments.io
+2. Verify your account (instant)
+3. Get API key: Dashboard → Settings → API keys
+4. Add `NOWPAYMENTS_API_KEY` to Replit Secrets
+5. Get IPN secret: Dashboard → Settings → IPN Secret Key
+6. Add `NOWPAYMENTS_IPN_SECRET` to Replit Secrets
+7. **Supported coins**: BTC, ETH, USDT, USDC, BNB, and 300+ more
+8. **Fees**: Only 0.5% (lowest in industry)
+9. **Settlement**: Instant crypto-to-crypto or auto-convert to stablecoins
+
 **Supported Payment Methods by Region:**
 - **Africa** (Flutterwave): Mobile Money, Cards, Bank Transfer, USSD
 - **Brazil** (Stripe): PIX instant transfers
@@ -165,6 +190,7 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 - **China** (Stripe): Alipay, WeChat Pay
 - **India** (Stripe): UPI (PhonePe, Google Pay, Paytm)
 - **Global** (Stripe): Credit/debit cards (Visa, Mastercard, Amex)
+- **Global** (NOWPayments): Bitcoin, Ethereum, USDT, USDC, BNB (300+ cryptocurrencies)
 
 ### Database Schema
 ```sql
