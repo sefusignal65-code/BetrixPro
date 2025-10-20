@@ -338,8 +338,10 @@ class MultiSourceOddsService:
         
         # Try The Odds API first (if key is valid)
         if self.odds_api_key and self._try_odds_api():
-            print("✅ Using The Odds API (real-time data)")
-            return self._get_from_odds_api("live")
+            api_matches = self._get_from_odds_api("live")
+            if api_matches:  # Only claim success if we actually got data
+                print("✅ Using The Odds API (real-time data)")
+                return api_matches
         
         # Fallback to demonstration data
         print("📊 Using demonstration odds data (API key required for real-time odds)")
@@ -353,8 +355,10 @@ class MultiSourceOddsService:
         """
         
         if self.odds_api_key and self._try_odds_api():
-            print("✅ Using The Odds API (real-time data)")
-            return self._get_from_odds_api("upcoming")
+            api_matches = self._get_from_odds_api("upcoming")
+            if api_matches:  # Only claim success if we actually got data
+                print("✅ Using The Odds API (real-time data)")
+                return api_matches
         
         print("📊 Using demonstration odds data (API key required for real-time odds)")
         return self.scraper.get_upcoming_matches_with_odds()
