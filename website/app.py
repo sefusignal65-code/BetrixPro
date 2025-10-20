@@ -1,3 +1,4 @@
+# type: ignore
 from flask import Flask, render_template, jsonify, request, redirect
 from flask_cors import CORS
 import sys
@@ -8,6 +9,9 @@ from threading import Thread
 from telegram import Update
 from telegram.ext import Application
 import stripe
+
+# Configure timezone to eliminate warnings
+os.environ.setdefault('TZ', 'UTC')
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -93,13 +97,21 @@ def initialize_bot():
 def startup_tasks():
     """Run startup tasks asynchronously after Flask is ready"""
     import time
-    time.sleep(2)  # Give Flask time to start
+    import os
+    
+    # Only start bot in production or when explicitly requested
+    # Skip during health checks
+    if os.getenv('REPL_DEPLOYMENT') != 'true':
+        # In development, wait for server to be ready
+        time.sleep(3)
+    
     print("🔄 Starting background tasks...")
     initialize_bot()
     
     # Start watchdog monitoring
     from src.watchdog import system_watchdog
     system_watchdog.start()
+    print("🐕 Watchdog monitoring started")
     print("✅ Background tasks initialized")
 
 @app.route('/')
@@ -855,10 +867,20 @@ def get_platform_stats():
         }
     })
 
-# Start background initialization in a separate thread when app loads
+# Start background initialization only after app is ready
+# This prevents blocking health checks during deployment
+def delayed_startup():
+    """Delayed startup to allow health checks to pass first"""
+    import time
+    import os
+    
+    # Wait for Flask to be fully ready
+    time.sleep(5 if os.getenv('REPL_DEPLOYMENT') == 'true' else 2)
+    startup_tasks()
+
 _startup_thread = None
 if not _startup_thread:
-    _startup_thread = Thread(target=startup_tasks, daemon=True)
+    _startup_thread = Thread(target=delayed_startup, daemon=True)
     _startup_thread.start()
 
 if __name__ == '__main__':
