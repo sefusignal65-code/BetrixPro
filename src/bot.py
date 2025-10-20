@@ -9,6 +9,10 @@ from src.sports_service import SportsDataService
 from src.admin_service import AdminService
 from src.payment_service import PaymentService
 from src.store import BetrixStore
+from src.gamification_service import GamificationService
+from src.bet_tracking_service import BetTrackingService
+from src.ai_stats_service import AIStatsService
+from src.gamification_handlers import GamificationHandlers
 from src.translations import get_text
 
 class BetrixBot:
@@ -19,6 +23,15 @@ class BetrixBot:
         self.admin = AdminService(self.db)
         self.payment = PaymentService()
         self.store = BetrixStore(self.db)
+        
+        # Gamification services
+        self.gamification = GamificationService(self.db)
+        self.bet_tracking = BetTrackingService(self.db)
+        self.ai_stats = AIStatsService(self.db)
+        self.gamif_handlers = GamificationHandlers(
+            self.db, self.gamification, self.bet_tracking, self.ai_stats
+        )
+        
         self.app = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
         
         self.app.add_handler(CommandHandler("start", self.start_command))
@@ -43,6 +56,13 @@ class BetrixBot:
         self.app.add_handler(CommandHandler("upgrade", self.upgrade_command))
         self.app.add_handler(CommandHandler("store", self.store_command))
         self.app.add_handler(CommandHandler("shop", self.store_command))
+        
+        # Gamification commands
+        self.app.add_handler(CommandHandler("leaderboard", self.gamif_handlers.leaderboard_command))
+        self.app.add_handler(CommandHandler("achievements", self.gamif_handlers.achievements_command))
+        self.app.add_handler(CommandHandler("mybets", self.gamif_handlers.mybets_command))
+        self.app.add_handler(CommandHandler("ai_stats", self.gamif_handlers.ai_stats_command))
+        self.app.add_handler(CommandHandler("profile", self.gamif_handlers.profile_command))
         
         self.app.add_handler(CommandHandler("admin_dashboard", self.admin_dashboard_command))
         self.app.add_handler(CommandHandler("admin_earnings", self.admin_earnings_command))
@@ -279,6 +299,22 @@ Use /language to change language"""
             if len(parts) == 2:
                 product_id, payment_method = parts
                 await self.handle_store_payment(update, context, product_id, payment_method)
+        
+        # Gamification callbacks
+        elif query.data == "show_achievements":
+            await self.gamif_handlers.achievements_command(update, context)
+        elif query.data == "show_leaderboard":
+            await self.gamif_handlers.leaderboard_command(update, context)
+        elif query.data == "show_my_bets":
+            await self.gamif_handlers.mybets_command(update, context)
+        elif query.data == "show_profile":
+            await self.gamif_handlers.profile_command(update, context)
+        elif query.data == "refresh_ai_stats":
+            await self.gamif_handlers.ai_stats_command(update, context)
+        elif query.data == "refresh_leaderboard":
+            await self.gamif_handlers.leaderboard_command(update, context)
+        elif query.data == "refresh_bets":
+            await self.gamif_handlers.mybets_command(update, context)
         
         elif query.data == "cancel_payout":
             await query.edit_message_text("❌ Payout cancelled.")

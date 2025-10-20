@@ -7,6 +7,13 @@ TRANSLATIONS = {
 /store - Browse premium products & tips
 /shop - Access the BETRIX marketplace
 
+🎮 Gamification:
+/leaderboard - Top winners this week
+/achievements - Your badges & rewards
+/mybets - Track your active bets (LIVE)
+/ai_stats - AI performance transparency
+/profile - Your complete stats & level
+
 💎 Premium Features:
 /subscribe - View subscription tiers & pricing
 /upgrade - Upgrade to Premium/VVIP

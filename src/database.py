@@ -26,7 +26,14 @@ class Database:
                 tier TEXT DEFAULT 'basic',
                 country_code TEXT DEFAULT 'GLOBAL',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                total_earnings REAL DEFAULT 0
+                total_earnings REAL DEFAULT 0,
+                total_xp INTEGER DEFAULT 0,
+                gamification_points INTEGER DEFAULT 0,
+                current_streak INTEGER DEFAULT 0,
+                best_streak INTEGER DEFAULT 0,
+                total_wins INTEGER DEFAULT 0,
+                total_bets INTEGER DEFAULT 0,
+                total_profit REAL DEFAULT 0
             )
         ''')
         
@@ -52,6 +59,69 @@ class Database:
                 timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (referrer_id) REFERENCES users(user_id),
                 FOREIGN KEY (referred_id) REFERENCES users(user_id)
+            )
+        ''')
+        
+        # Gamification tables
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS user_achievements (
+                achievement_id_pk INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                achievement_id TEXT,
+                unlocked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(user_id)
+            )
+        ''')
+        
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS xp_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                amount INTEGER,
+                reason TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(user_id)
+            )
+        ''')
+        
+        # Bet tracking tables
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS tracked_bets (
+                bet_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                match_info TEXT,
+                bet_type TEXT DEFAULT 'single',
+                selection TEXT,
+                odds REAL,
+                stake REAL,
+                potential_win REAL,
+                status TEXT DEFAULT 'pending',
+                result_amount REAL DEFAULT 0,
+                ai_confidence REAL,
+                match_start_time TIMESTAMP,
+                current_score TEXT,
+                live_status TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                settled_at TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(user_id)
+            )
+        ''')
+        
+        # AI predictions tracking
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS ai_predictions (
+                prediction_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                match_info TEXT,
+                prediction TEXT,
+                confidence REAL,
+                odds REAL,
+                result TEXT,
+                actual_outcome TEXT,
+                predicted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                settled_at TIMESTAMP,
+                match_time TIMESTAMP,
+                sport TEXT DEFAULT 'soccer',
+                league TEXT
             )
         ''')
         

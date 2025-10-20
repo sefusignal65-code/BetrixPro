@@ -8,6 +8,17 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 **Last Updated**: October 20, 2025
 
 ## Recent Changes
+- **2025-10-20 LATE AFTERNOON**: Complete Gamification Integration 🎮
+  - **Live Leaderboards** with win streaks, ranks, and real-time competition
+  - **Achievement System** with 8 badges, XP levels (9 tiers), instant rewards
+  - **Live Bet Tracking** with real-time status updates and notifications
+  - **AI Transparency Dashboard** with live performance metrics (30-day stats)
+  - **User Profiles** with complete stats, levels, streaks, and progression
+  - **Points & Rewards** system (1 point = $0.01 credit)
+  - **Gamification commands**: `/leaderboard`, `/achievements`, `/mybets`, `/ai_stats`, `/profile`
+  - **Smart notifications** for achievement unlocks and level ups
+  - **Social proof** with public leaderboards driving competition and trust
+
 - **2025-10-20 AFTERNOON**: BETRIX Marketplace Launch 🏪
   - **Complete e-commerce store** with inline keyboard navigation
   - **7 premium products** including VIP tips, analysis packs, AI models, strategy guides
@@ -113,7 +124,16 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 ### User Commands
 - `/start` - Welcome and initialization
 - `/help` - Command list
-- `/store` or `/shop` - **NEW!** Browse premium marketplace
+
+**🎮 Gamification:**
+- `/leaderboard` - **NEW!** Top winners this week with live rankings
+- `/achievements` - **NEW!** Your badges, levels, and rewards
+- `/mybets` - **NEW!** Track active bets with live updates
+- `/ai_stats` - **NEW!** AI performance transparency dashboard
+- `/profile` - **NEW!** Complete stats, level, and progression
+
+**🏪 Marketplace:**
+- `/store` or `/shop` - Browse premium marketplace
 - `/live` - Live matches (with country-specific bookmakers)
 - `/upcoming` - Upcoming games (with country-specific bookmakers)
 - `/tips` - AI betting tips (with country-specific bookmakers)
