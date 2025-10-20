@@ -5,8 +5,6 @@ load_dotenv()
 
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-API_SPORTS_KEY = os.getenv("API_SPORTS_KEY", "")
-THE_ODDS_API_KEY = os.getenv("THE_ODDS_API_KEY", "")
 
 def parse_admin_ids():
     admin_ids_str = os.getenv("ADMIN_IDS", "")

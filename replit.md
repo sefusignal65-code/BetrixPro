@@ -22,7 +22,7 @@ The BETRIX bot utilizes a modular architecture comprising a **Bot Layer** for Te
 - **Affiliate System:** Integration with 70+ global bookmakers, country-specific recommendations, and commission optimization.
 - **Payment Integration:** Supports 20+ methods including local fiat (M-Pesa, MTN Mobile Money, PIX, Alipay, WeChat Pay, UPI, OXXO) and 300+ cryptocurrencies (BTC, ETH/ERC-20 directly to configured wallets).
 - **Crypto Payment System:** Unique payment IDs, exact crypto amounts, and network details for each transaction, with status tracking.
-- **Real-time Data:** Live sports data and odds from The Odds API with a demonstration data fallback system.
+- **Sports Data:** Self-contained demonstration data with 60+ teams across 10 leagues (Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Champions League, NBA, NFL, UFC, Tennis).
 - **Multi-language Support:** English, Spanish, Portuguese, French.
 - **Admin Panel:** Monitoring, earnings, and payout processing.
 - **Viral Marketing System:** Tiered referral rewards, viral challenges, and social sharing tools.
@@ -31,10 +31,9 @@ The BETRIX bot utilizes a modular architecture comprising a **Bot Layer** for Te
 ### External Dependencies
 - **Telegram Bot API:** (`python-telegram-bot`)
 - **OpenAI API:** (`gpt-4o-mini`)
-- **The Odds API:** Real-time worldwide sports data.
 - **Stripe:** Global card payments, Brazil PIX, China (Alipay, WeChat Pay), India UPI, Mexico OXXO.
 - **Flutterwave:** African mobile money (M-Pesa, MTN Mobile Money, Airtel Money).
 - **Direct Crypto Payments:** BTC and ETH/ERC-20 payments to owner's wallets.
 - **SQLIte3:** Database management.
-- **Flask:** Python web framework.
+- **Flask & Gunicorn:** Web framework with production WSGI server.
 - **APScheduler:** Background task scheduling.

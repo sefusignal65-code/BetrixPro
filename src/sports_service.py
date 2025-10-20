@@ -224,6 +224,7 @@ class SportsDataService:
         return sorted(bookmakers, key=lambda x: x["commission"], reverse=True)
     
     def format_match_info(self, match: Dict) -> str:
+        """Format match information for display"""
         if "home_score" in match:
             match_info = f"⚽ {match['league']}\n{match['home_team']} {match['home_score']} - {match['away_score']} {match['away_team']}\n📊 Status: {match['status']}"
         else:
@@ -234,60 +235,3 @@ class SportsDataService:
             match_info += f"\n💰 Odds: Home {odds.get('home', 'N/A')} | Draw {odds.get('draw', 'N/A')} | Away {odds.get('away', 'N/A')}"
         
         return match_info
-    
-    def _get_mock_live_matches(self) -> List[Dict]:
-        matches = []
-        leagues = list(self.teams.keys())
-        
-        for i in range(3):
-            league = random.choice(leagues)
-            teams = random.sample(self.teams[league], 2)
-            
-            home_score = random.randint(0, 3)
-            away_score = random.randint(0, 3)
-            
-            match = {
-                "id": f"match_{i}",
-                "league": league.replace("_", " ").title(),
-                "home_team": teams[0],
-                "away_team": teams[1],
-                "home_score": home_score,
-                "away_score": away_score,
-                "status": random.choice(["Live", "HT", "45'"]),
-                "odds": {
-                    "home": round(random.uniform(1.5, 4.0), 2),
-                    "draw": round(random.uniform(2.5, 4.5), 2),
-                    "away": round(random.uniform(1.5, 4.0), 2)
-                }
-            }
-            matches.append(match)
-        
-        return matches
-    
-    def _get_mock_upcoming_matches(self) -> List[Dict]:
-        matches = []
-        leagues = list(self.teams.keys())
-        
-        for i in range(5):
-            league = random.choice(leagues)
-            teams = random.sample(self.teams[league], 2)
-            
-            kickoff_time = datetime.now() + timedelta(hours=random.randint(1, 48))
-            
-            match = {
-                "id": f"upcoming_{i}",
-                "league": league.replace("_", " ").title(),
-                "home_team": teams[0],
-                "away_team": teams[1],
-                "kickoff": kickoff_time.strftime("%Y-%m-%d %H:%M"),
-                "odds": {
-                    "home": round(random.uniform(1.5, 4.0), 2),
-                    "draw": round(random.uniform(2.5, 4.5), 2),
-                    "away": round(random.uniform(1.5, 4.0), 2),
-                    "over_2.5": round(random.uniform(1.6, 2.2), 2),
-                    "under_2.5": round(random.uniform(1.6, 2.2), 2)
-                }
-            }
-            matches.append(match)
-        
-        return matches
