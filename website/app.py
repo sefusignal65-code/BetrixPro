@@ -21,15 +21,25 @@ sports = SportsDataService()
 
 bot_instance = None
 telegram_app = None
+bot_initialized = False
 
-def initialize_bot():
-    global bot_instance, telegram_app
-    if TELEGRAM_BOT_TOKEN and not bot_instance:
+async def async_initialize_bot():
+    global bot_instance, telegram_app, bot_initialized
+    if TELEGRAM_BOT_TOKEN and not bot_initialized:
         bot_instance = BetrixBot()
         telegram_app = bot_instance.app
+        await telegram_app.initialize()
+        bot_initialized = True
         print("✅ Telegram bot initialized in webhook mode")
     else:
         print("⚠️  Telegram bot not initialized (token missing or already initialized)")
+
+def initialize_bot():
+    if TELEGRAM_BOT_TOKEN:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        loop.run_until_complete(async_initialize_bot())
+        loop.close()
 
 @app.route('/')
 def index():
@@ -41,7 +51,7 @@ def health():
 
 @app.route('/telegram-webhook', methods=['POST'])
 def telegram_webhook():
-    if not telegram_app:
+    if not telegram_app or not bot_initialized:
         return jsonify({"error": "Bot not initialized"}), 503
     
     try:
@@ -49,12 +59,14 @@ def telegram_webhook():
         
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
-        loop.run_until_complete(telegram_app.process_update(update))
+        loop.run_until_complete(telegram_app.update_queue.put(update))
         loop.close()
         
         return jsonify({"status": "ok"}), 200
     except Exception as e:
         print(f"Error processing webhook: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({"error": str(e)}), 500
 
 @app.route('/api/live-matches')
