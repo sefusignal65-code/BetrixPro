@@ -3,6 +3,10 @@ TRANSLATIONS = {
         "welcome": "🎉 Welcome to BETRIX!\n\nYour AI-powered sports betting companion. I provide real-time betting insights, match analysis, and expert tips across global markets.\n\n🚀 Get started with /help",
         "help": """📚 BETRIX Commands:
 
+💎 Premium Features:
+/subscribe - View subscription tiers & pricing
+/upgrade - Upgrade to Premium/VVIP
+
 🎯 Core Features:
 /live - View live matches and odds
 /upcoming - See upcoming matches
@@ -21,7 +25,7 @@ TRANSLATIONS = {
 /language - Change language
 
 🌍 Location:
-/setcountry - Set your country code
+/setcountry - Set your country code (e.g., NG, BR, MX)
 /bookmakers - View regional bookmakers
 
 💰 Affiliate & Stats:
