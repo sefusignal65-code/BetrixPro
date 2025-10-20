@@ -44,7 +44,19 @@ The system includes a **Flask-based website** providing a live odds dashboard an
 
 ### Recent Changes (October 20, 2025)
 
-**Viral Marketing System - Rapid Growth Engine (Latest):**
+**Demonstration Odds Data Fallback System (Latest):**
+- **Honest Labeling:** System now clearly labels data as "demonstration" when The Odds API is unavailable or returns errors, replacing previous misleading "aggregated public sources" claims.
+- **User Guidance:** Console logs and documentation guide users to obtain free API key from The Odds API (500 requests/month free tier).
+- **Realistic Data Structure:** Demonstration data matches real API response format with realistic odds values, team names, and leagues for development/testing.
+- **Smart Fallback Chain:** API → Demonstration Data → Mock Data, with clear messaging at each step.
+- **Fixed Success Messages:** System only claims "Using The Odds API" when API actually returns data, preventing misleading logs.
+- **Console Messaging:**
+  - "📊 Using demonstration odds data (API key required for real-time odds)"
+  - "💡 Get free API key: https://the-odds-api.com/ (500 requests/month free)"
+  - "💡 Demonstration betting tips (connect real API for live analysis)"
+- **Technical Implementation:** Created `OddsScraperService` class providing demonstration data, integrated with `MultiSourceOddsService` for seamless fallback handling.
+
+**Viral Marketing System - Rapid Growth Engine:**
 - **Comprehensive Viral System:** Built complete viral marketing infrastructure enabling exponential bot growth through referrals, challenges, and social sharing.
 - **Tiered Referral Rewards:** 7-tier bonus system ($5 → $1,200) rewarding users for 1, 3, 5, 10, 25, 50, and 100+ referrals plus 30% lifetime commissions on all referral purchases.
 - **Viral Challenges:** Competition system with time-limited challenges ($30-$500 rewards), leaderboards, and automatic participant tracking. 3 active challenges launched.
