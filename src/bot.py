@@ -675,18 +675,20 @@ Use /language to change language"""
             
             response = f"✅ **Country set to {country_name}!**\n\n"
             response += f"📍 Found **{bookmaker_count} bookmakers** available in your region!\n\n"
+            response += "🎯 **Click any bookmaker to view details and sign up:**\n"
             
-            # Show top 3 bookmakers
-            response += "**Top Bookmakers:**\n"
-            for i, bookie in enumerate(bookmakers_list[:3], 1):
-                response += f"{i}. {bookie['name']} - {bookie['commission']}% commission\n"
+            # Create clickable buttons for top bookmakers
+            keyboard = []
+            for i, bookie in enumerate(bookmakers_list[:5], 1):
+                button_text = f"{i}. {bookie['name']} ({bookie['commission']}%)"
+                keyboard.append([InlineKeyboardButton(button_text, callback_data=f"bookie_{bookie['id']}_{country_code}")])
             
-            if bookmaker_count > 3:
-                response += f"\n_+ {bookmaker_count - 3} more available_\n"
+            # Add "View All" button if more than 5
+            if bookmaker_count > 5:
+                keyboard.append([InlineKeyboardButton(f"📋 View All {bookmaker_count} Bookmakers", callback_data=f"bookie_list_{country_code}")])
             
-            response += f"\n💡 Use /bookmakers to see the complete list!"
-            
-            await query.edit_message_text(response, parse_mode='Markdown')
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await query.edit_message_text(response, reply_markup=reply_markup, parse_mode='Markdown')
     
     async def joke_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Send a random betting joke to the user"""
