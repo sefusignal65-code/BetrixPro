@@ -31,8 +31,8 @@ waitForPort = 5000
 outputType = "webview"
 
 [deployment]
-deploymentTarget = "autoscale"
-run = ["python3", "website/app.py"]
+deploymentTarget = "vm"
+run = ["python", "website/app.py"]
 
 [[ports]]
 localPort = 5000

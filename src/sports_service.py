@@ -42,7 +42,7 @@ class SportsDataService:
         else:
             print("⚠️  Using mock data (THE_ODDS_API_KEY not set)")
     
-    def _make_api_request(self, endpoint: str, params: Dict = None) -> Optional[Dict]:
+    def _make_api_request(self, endpoint: str, params: Optional[Dict] = None) -> Optional[Dict]:
         if not self.use_live_data:
             return None
         
