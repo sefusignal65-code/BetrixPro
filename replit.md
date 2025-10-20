@@ -6,6 +6,34 @@ BETRIX is an AI-powered sports betting Telegram bot designed for a global audien
 ### User Preferences
 - None recorded yet
 
+### Recent Updates (October 2025)
+**User Onboarding & Experience Overhaul:**
+1. **3-Step Guided Onboarding**: New users now experience a streamlined setup flow:
+   - Step 1: Language selection (English, Spanish, Portuguese, French)
+   - Step 2: Country/region selection for localized bookmaker recommendations
+   - Step 3: AI persona selection (Casual, Expert, Meme Lord)
+   - Completion bonus: +10 XP and personalized welcome message
+
+2. **Improved Navigation System**: Reorganized menu into intuitive categories:
+   - ⚽ BETTING: Live matches, upcoming, AI tips, analysis, track bets, bookmakers
+   - 🏆 STATS: Profile, bet history, leaderboard, achievements, AI stats, wallet
+   - 🏪 SHOP: Premium marketplace access
+   - 🚀 SOCIAL: Referrals, viral challenges, sharing tools
+   - ⚙️ SETTINGS: Language, persona, country, notifications
+   
+3. **Enhanced User Experience**:
+   - Different welcome messages for new vs returning users
+   - Fixed support command Markdown formatting bug
+   - Added missing command callbacks (trackbet, etc.)
+   - Cleaner, less overwhelming interface
+   - Progressive disclosure of features
+
+4. **Technical Improvements**:
+   - Removed The Odds API dependency (self-contained mock data system)
+   - Production-ready Gunicorn server configuration
+   - Clean startup with no API errors
+   - 60+ teams across 10 sports leagues in demonstration mode
+
 ### System Architecture
 The BETRIX bot utilizes a modular architecture comprising a **Bot Layer** for Telegram interactions, an **AI Service** (OpenAI `gpt-4o-mini`) for persona-based responses, a **Sports Service** for live data, and a **Database** (SQLite3). Multi-language support is implemented via a translations module. A **Flask-based website** provides a live odds dashboard and JSON API. The system is built with Python 3.11, `python-telegram-bot`, and APScheduler for task scheduling, designed for global scalability with an async-first approach.
 
