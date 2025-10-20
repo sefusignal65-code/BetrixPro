@@ -44,7 +44,13 @@ The system includes a **Flask-based website** providing a live odds dashboard an
 
 ### Recent Changes (October 20, 2025)
 
-**System Stability Improvements (Latest):**
+**Critical Bug Fixes (Latest):**
+- **Fixed BTC Payment Error:** Resolved critical bug preventing all crypto payments (BTC, ETH, USDT, USDC, BNB) from working. Issue was incorrect callback parsing where product IDs containing underscores (like 'vip_tips', 'ai_model') were being split incorrectly. Changed `.split("_", 1)` to `.rsplit("_", 1)` to split from right, preserving product_id while extracting payment_method.
+- **Before Fix:** Callback `store_pay_vip_tips_btc` → ['vip', 'tips_btc'] → product_id='vip' (not found) ❌
+- **After Fix:** Callback `store_pay_vip_tips_btc` → ['vip_tips', 'btc'] → product_id='vip_tips' (found) ✅
+- **Impact:** All crypto payments now work correctly for all 8 store products.
+
+**System Stability Improvements:**
 - **Fixed Bot Health Checks:** Resolved false positive health check failures by switching from direct telegram_app import (timing-sensitive) to reliable `/health` endpoint checking. System now reports accurate bot status.
 - **Added Favicon:** Created SVG-based favicon route to eliminate 404 errors in browser requests, improving professional appearance.
 - **SEO Optimization:** Added `robots.txt` file with proper crawling directives for search engines, disallowing sensitive endpoints (payment callbacks, webhooks, admin).
