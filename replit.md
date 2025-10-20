@@ -65,3 +65,12 @@ The BETRIX bot utilizes a modular architecture comprising a **Bot Layer** for Te
 - **SQLIte3:** Database management.
 - **Flask & Gunicorn:** Web framework with production WSGI server.
 - **APScheduler:** Background task scheduling.
+
+### Deployment Configuration (October 2025)
+**Production Deployment Setup:**
+1. **Deployment Type:** Reserved VM (always-on for Telegram bot)
+2. **Build Command:** `pip install --upgrade pip && pip install -r requirements.txt`
+3. **Run Command:** `cd website && gunicorn --bind=0.0.0.0:5000 --workers=2 --timeout=120 --reuse-port app:app`
+4. **Health Check Endpoint:** `/health` (Flask app exposes this)
+5. **Required Secrets:** TELEGRAM_BOT_TOKEN, OPENAI_API_KEY, STRIPE_SECRET_KEY
+6. **Post-Deployment:** Run `python set_webhook.py` to configure Telegram webhook with public URL
