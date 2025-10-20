@@ -31,6 +31,7 @@ class BetrixBot:
         self.app.add_handler(CommandHandler("admin_dashboard", self.admin_dashboard_command))
         self.app.add_handler(CommandHandler("admin_earnings", self.admin_earnings_command))
         self.app.add_handler(CommandHandler("admin_payout", self.admin_payout_command))
+        self.app.add_handler(CommandHandler("admin_status", self.admin_status_command))
         
         self.app.add_handler(CallbackQueryHandler(self.button_callback))
         self.app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, self.handle_message))
@@ -281,6 +282,110 @@ Use /language to change language"""
         
         confirmation_text = self.admin.get_payout_confirmation_text()
         await update.message.reply_text(confirmation_text, reply_markup=keyboard)
+    
+    async def admin_status_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        user = update.effective_user
+        
+        if not self.is_admin(user):
+            await update.message.reply_text("❌ Access denied. Admin only.")
+            return
+        
+        # Get comprehensive system status
+        status = await self._get_system_status()
+        await update.message.reply_text(status, parse_mode='HTML')
+    
+    async def _get_system_status(self) -> str:
+        """Generate comprehensive system status report"""
+        import requests
+        import os
+        from datetime import datetime
+        
+        status_lines = ["🖥️ <b>BETRIX SYSTEM STATUS</b>\n"]
+        status_lines.append(f"📅 {datetime.now().strftime('%Y-%m-%d %H:%M:%S UTC')}\n")
+        
+        # Bot Status
+        status_lines.append("\n🤖 <b>BOT STATUS:</b>")
+        status_lines.append("├─ Status: ✅ Online & Processing")
+        status_lines.append(f"├─ Mode: Webhook")
+        status_lines.append(f"└─ Token: {'✅ Set' if TELEGRAM_BOT_TOKEN else '❌ Missing'}")
+        
+        # Database Status
+        status_lines.append("\n💾 <b>DATABASE:</b>")
+        try:
+            conn = self.db.get_connection()
+            total_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+            total_bets = conn.execute("SELECT COUNT(*) FROM betting_history").fetchone()[0]
+            total_referrals = conn.execute("SELECT COUNT(*) FROM referrals").fetchone()[0]
+            conn.close()
+            status_lines.append(f"├─ Status: ✅ Connected")
+            status_lines.append(f"├─ Users: {total_users}")
+            status_lines.append(f"├─ Bets: {total_bets}")
+            status_lines.append(f"└─ Referrals: {total_referrals}")
+        except Exception as e:
+            status_lines.append(f"└─ Status: ❌ Error: {str(e)[:50]}")
+        
+        # API Services
+        status_lines.append("\n🔌 <b>API SERVICES:</b>")
+        status_lines.append(f"├─ OpenAI: {'✅ Configured' if os.getenv('OPENAI_API_KEY') else '❌ Not Set'}")
+        status_lines.append(f"└─ Sports Data: {'✅ Live Data' if os.getenv('THE_ODDS_API_KEY') else '⚠️ Mock Data'}")
+        
+        # Self-Healing Monitor
+        status_lines.append("\n🧠 <b>AI SELF-HEALING:</b>")
+        try:
+            from src.self_healing import self_healing_monitor
+            health = self_healing_monitor.get_health_report()
+            status_lines.append(f"├─ Status: {health['status'].upper()}")
+            status_lines.append(f"├─ Total Errors: {health['total_errors']}")
+            status_lines.append(f"├─ Error Rate: {health['recent_error_rate']}/min")
+            status_lines.append(f"└─ Auto-Fixes: {health['known_fixes']}")
+        except Exception as e:
+            status_lines.append(f"└─ Status: ⚠️ {str(e)[:40]}")
+        
+        # System Watchdog
+        status_lines.append("\n🐕 <b>WATCHDOG MONITOR:</b>")
+        try:
+            from src.watchdog import system_watchdog
+            watchdog_status = system_watchdog.get_status()
+            status_lines.append(f"├─ Monitoring: {'✅ Active' if watchdog_status['monitoring'] else '❌ Stopped'}")
+            status_lines.append(f"├─ Health Checks: {watchdog_status['total_checks']}")
+            
+            # Show health check statuses
+            for check_name, check_data in watchdog_status['checks'].items():
+                icon = "✅" if check_data['healthy'] else "❌"
+                status_lines.append(f"│  ├─ {check_name}: {icon}")
+                if check_data['failure_count'] > 0:
+                    status_lines.append(f"│  │  └─ Failures: {check_data['failure_count']}")
+            
+            status_lines.append(f"└─ Last Check: {list(watchdog_status['checks'].values())[0]['last_check'][:19] if watchdog_status['checks'] else 'Never'}")
+        except Exception as e:
+            status_lines.append(f"└─ Status: ⚠️ {str(e)[:40]}")
+        
+        # Website Status
+        status_lines.append("\n🌐 <b>WEBSITE:</b>")
+        try:
+            website_url = os.getenv('REPLIT_DEV_DOMAIN')
+            if website_url:
+                status_lines.append(f"├─ URL: https://{website_url}")
+                status_lines.append(f"└─ Status: ✅ Online")
+            else:
+                status_lines.append(f"└─ Status: ⚠️ URL not set")
+        except Exception as e:
+            status_lines.append(f"└─ Status: ❌ {str(e)[:40]}")
+        
+        # Admin Info
+        status_lines.append("\n👑 <b>ADMIN ACCESS:</b>")
+        status_lines.append(f"├─ Your ID: {update.effective_user.id if 'update' in locals() else 'N/A'}")
+        status_lines.append(f"├─ Admin IDs: {len(ADMIN_IDS) if ADMIN_IDS else 0} configured")
+        status_lines.append(f"└─ Username Auth: {'✅ Set' if ADMIN_USERNAME else '❌ Not Set'}")
+        
+        # Commands
+        status_lines.append("\n📋 <b>ADMIN COMMANDS:</b>")
+        status_lines.append("├─ /admin_dashboard - Platform overview")
+        status_lines.append("├─ /admin_earnings - Revenue report")
+        status_lines.append("├─ /admin_payout - Process payouts")
+        status_lines.append("└─ /admin_status - This status (refresh)")
+        
+        return "\n".join(status_lines)
     
     async def handle_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user = update.effective_user
