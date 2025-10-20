@@ -46,7 +46,7 @@ outputType = "webview"
 
 [deployment]
 deploymentTarget = "vm"
-run = ["python3", "main.py"]
+run = ["bash", "-c", "python3 main.py & python3 website/app.py"]
 
 [[ports]]
 localPort = 5000
