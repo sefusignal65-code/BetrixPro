@@ -5,6 +5,7 @@ load_dotenv()
 
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+API_SPORTS_KEY = os.getenv("API_SPORTS_KEY", "")
 
 def parse_admin_ids():
     admin_ids_str = os.getenv("ADMIN_IDS", "")
@@ -52,4 +53,31 @@ VVIP_PRICING = {
     "basic": 0,
     "premium": 29.99,
     "vvip": 99.99
+}
+
+BETTING_SITES = {
+    "bet365": {
+        "name": "Bet365",
+        "affiliate_link": "https://bet365.com/?affiliate=betrix",
+        "commission": 0.30,
+        "countries": ["UK", "EU", "Asia"]
+    },
+    "22bet": {
+        "name": "22Bet",
+        "affiliate_link": "https://22bet.com/?ref=betrix",
+        "commission": 0.35,
+        "countries": ["Africa", "LATAM", "Asia"]
+    },
+    "pinnacle": {
+        "name": "Pinnacle",
+        "affiliate_link": "https://pinnacle.com/?aff=betrix",
+        "commission": 0.35,
+        "countries": ["Global"]
+    },
+    "william_hill": {
+        "name": "William Hill",
+        "affiliate_link": "https://williamhill.com/?promo=betrix",
+        "commission": 0.30,
+        "countries": ["UK", "EU"]
+    }
 }

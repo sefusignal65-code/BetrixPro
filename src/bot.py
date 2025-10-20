@@ -75,9 +75,9 @@ class BetrixBot:
         
         response = "⚡ LIVE MATCHES ⚡\n\n"
         for match in matches:
-            response += f"{self.sports.format_match_info(match)}\n"
-            response += f"💰 Odds: Home {match['odds']['home']} | Draw {match['odds']['draw']} | Away {match['odds']['away']}\n\n"
+            response += f"{self.sports.format_match_info(match)}\n\n"
         
+        response += self.sports.get_affiliate_links()
         await update.message.reply_text(response)
     
     async def upcoming_matches_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -88,9 +88,9 @@ class BetrixBot:
         
         response = "📅 UPCOMING MATCHES\n\n"
         for i, match in enumerate(matches[:5]):
-            response += f"{self.sports.format_match_info(match)}\n"
-            response += f"💰 Odds: {match['odds']['home']} / {match['odds']['draw']} / {match['odds']['away']}\n\n"
+            response += f"{self.sports.format_match_info(match)}\n\n"
         
+        response += self.sports.get_affiliate_links()
         await update.message.reply_text(response)
     
     async def betting_tips_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -106,6 +106,7 @@ class BetrixBot:
             response += f"📈 Confidence: {tip['confidence']}\n"
             response += f"📝 {tip['reasoning']}\n\n"
         
+        response += self.sports.get_affiliate_links()
         await update.message.reply_text(response)
     
     async def analyze_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
