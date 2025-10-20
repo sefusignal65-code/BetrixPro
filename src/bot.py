@@ -253,6 +253,12 @@ Use /language to change language"""
     
     async def button_callback(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         query = update.callback_query
+        
+        # Route country/region selection to dedicated handler
+        if query.data.startswith(("country_", "region_")) or query.data == "country_menu":
+            await self.handle_country_selection(update, context)
+            return
+        
         await query.answer()
         
         user = update.effective_user
@@ -380,30 +386,20 @@ Use /language to change language"""
             response += f"_+ {len(bookmakers_list) - 8} more available_\n\n"
         
         response += "💡 **TIP:** Bookmakers are sorted by our commission (higher = better for you!)\n\n"
-        response += "🌍 Change region: /setcountry <CODE>"
         
-        await update.message.reply_text(response, parse_mode='Markdown')
+        # Add button to change country
+        keyboard = [[InlineKeyboardButton("🌍 Change Country", callback_data="country_menu")]]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(response, reply_markup=reply_markup, parse_mode='Markdown')
     
     async def setcountry_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Set user's country for localized bookmaker recommendations"""
         user = update.effective_user
         
         if not context.args or len(context.args) == 0:
-            # Show supported countries
-            all_countries = self.bookmakers.get_all_countries()
-            regions = self.bookmakers.get_regions()
-            
-            response = "🌍 **SET YOUR COUNTRY**\n\n"
-            response += "Usage: `/setcountry <CODE>`\n\n"
-            response += "**Popular Countries:**\n"
-            response += "🇳🇬 NG (Nigeria) | 🇰🇪 KE (Kenya) | 🇬🇭 GH (Ghana)\n"
-            response += "🇿🇦 ZA (South Africa) | 🇬🇧 GB (UK) | 🇺🇸 US (USA)\n"
-            response += "🇧🇷 BR (Brazil) | 🇲🇽 MX (Mexico) | 🇮🇳 IN (India)\n"
-            response += "🇨🇳 CN (China) | 🇦🇺 AU (Australia) | 🇪🇸 ES (Spain)\n\n"
-            response += f"**{len(all_countries)} countries supported!**\n\n"
-            response += "Example: `/setcountry NG` for Nigeria"
-            
-            await update.message.reply_text(response, parse_mode='Markdown')
+            # Show interactive country selector with buttons
+            await self._show_country_selector(update)
             return
         
         country_code = context.args[0].upper()
@@ -431,6 +427,179 @@ Use /language to change language"""
         response += f"\n💡 Use /bookmakers to see all available betting sites."
         
         await update.message.reply_text(response, parse_mode='Markdown')
+    
+    async def _show_country_selector(self, update: Update, region: str = None):
+        """Show interactive country selector with buttons organized by region"""
+        
+        # Define popular countries by region with emojis
+        regions = {
+            "africa": {
+                "name": "🌍 Africa",
+                "countries": [
+                    ("🇳🇬 Nigeria", "NG"),
+                    ("🇰🇪 Kenya", "KE"),
+                    ("🇬🇭 Ghana", "GH"),
+                    ("🇿🇦 South Africa", "ZA"),
+                    ("🇹🇿 Tanzania", "TZ"),
+                    ("🇺🇬 Uganda", "UG"),
+                    ("🇿🇲 Zambia", "ZM"),
+                    ("🇪🇬 Egypt", "EG"),
+                    ("🇪🇹 Ethiopia", "ET"),
+                    ("🇨🇲 Cameroon", "CM"),
+                ]
+            },
+            "europe": {
+                "name": "🇪🇺 Europe",
+                "countries": [
+                    ("🇬🇧 UK", "GB"),
+                    ("🇮🇪 Ireland", "IE"),
+                    ("🇩🇪 Germany", "DE"),
+                    ("🇪🇸 Spain", "ES"),
+                    ("🇮🇹 Italy", "IT"),
+                    ("🇫🇷 France", "FR"),
+                    ("🇵🇹 Portugal", "PT"),
+                    ("🇸🇪 Sweden", "SE"),
+                    ("🇳🇴 Norway", "NO"),
+                    ("🇩🇰 Denmark", "DK"),
+                ]
+            },
+            "americas": {
+                "name": "🌎 Americas",
+                "countries": [
+                    ("🇺🇸 USA", "US"),
+                    ("🇧🇷 Brazil", "BR"),
+                    ("🇲🇽 Mexico", "MX"),
+                    ("🇨🇱 Chile", "CL"),
+                    ("🇦🇷 Argentina", "AR"),
+                    ("🇨🇴 Colombia", "CO"),
+                    ("🇵🇪 Peru", "PE"),
+                    ("🇵🇦 Panama", "PA"),
+                ]
+            },
+            "asia": {
+                "name": "🌏 Asia",
+                "countries": [
+                    ("🇮🇳 India", "IN"),
+                    ("🇨🇳 China", "CN"),
+                    ("🇯🇵 Japan", "JP"),
+                    ("🇰🇷 South Korea", "KR"),
+                    ("🇹🇭 Thailand", "TH"),
+                    ("🇻🇳 Vietnam", "VN"),
+                    ("🇮🇩 Indonesia", "ID"),
+                    ("🇲🇾 Malaysia", "MY"),
+                    ("🇸🇬 Singapore", "SG"),
+                    ("🇵🇭 Philippines", "PH"),
+                ]
+            },
+            "middle_east": {
+                "name": "🕌 Middle East",
+                "countries": [
+                    ("🇦🇪 UAE", "AE"),
+                    ("🇸🇦 Saudi Arabia", "SA"),
+                    ("🇶🇦 Qatar", "QA"),
+                    ("🇰🇼 Kuwait", "KW"),
+                    ("🇧🇭 Bahrain", "BH"),
+                    ("🇴🇲 Oman", "OM"),
+                    ("🇯🇴 Jordan", "JO"),
+                    ("🇱🇧 Lebanon", "LB"),
+                ]
+            },
+            "oceania": {
+                "name": "🦘 Oceania",
+                "countries": [
+                    ("🇦🇺 Australia", "AU"),
+                    ("🇳🇿 New Zealand", "NZ"),
+                ]
+            }
+        }
+        
+        if region and region in regions:
+            # Show specific region's countries
+            region_data = regions[region]
+            keyboard = []
+            
+            # Add countries in rows of 2
+            countries = region_data["countries"]
+            for i in range(0, len(countries), 2):
+                row = []
+                for j in range(2):
+                    if i + j < len(countries):
+                        name, code = countries[i + j]
+                        row.append(InlineKeyboardButton(name, callback_data=f"country_{code}"))
+                keyboard.append(row)
+            
+            # Add back button
+            keyboard.append([InlineKeyboardButton("« Back to Regions", callback_data="country_menu")])
+            
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            message = f"{region_data['name']}\n\n🎯 **Select your country:**"
+            
+            if update.callback_query:
+                await update.callback_query.edit_message_text(message, reply_markup=reply_markup)
+            else:
+                await update.message.reply_text(message, reply_markup=reply_markup)
+        else:
+            # Show region selection menu
+            keyboard = [
+                [InlineKeyboardButton(regions["africa"]["name"], callback_data="region_africa")],
+                [InlineKeyboardButton(regions["europe"]["name"], callback_data="region_europe")],
+                [InlineKeyboardButton(regions["americas"]["name"], callback_data="region_americas")],
+                [InlineKeyboardButton(regions["asia"]["name"], callback_data="region_asia")],
+                [InlineKeyboardButton(regions["middle_east"]["name"], callback_data="region_middle_east")],
+                [InlineKeyboardButton(regions["oceania"]["name"], callback_data="region_oceania")],
+                [InlineKeyboardButton("🌏 Global (Worldwide)", callback_data="country_GLOBAL")],
+            ]
+            
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            message = "🌍 **SELECT YOUR REGION**\n\nChoose your region to see available countries:"
+            
+            if update.callback_query:
+                await update.callback_query.edit_message_text(message, reply_markup=reply_markup)
+            else:
+                await update.message.reply_text(message, reply_markup=reply_markup)
+    
+    async def handle_country_selection(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle country selection from inline buttons"""
+        query = update.callback_query
+        await query.answer()
+        
+        data = query.data
+        user = update.effective_user
+        
+        if data == "country_menu":
+            # Back to main menu
+            await self._show_country_selector(update)
+        elif data.startswith("region_"):
+            # Show countries for selected region
+            region = data.replace("region_", "")
+            await self._show_country_selector(update, region=region)
+        elif data.startswith("country_"):
+            # Country selected
+            country_code = data.replace("country_", "")
+            
+            # Get bookmakers for validation
+            bookmakers_list = self.bookmakers.get_bookmakers_for_country(country_code)
+            bookmaker_count = len(bookmakers_list)
+            
+            # Save country setting
+            self.db.update_user_settings(user.id, country_code=country_code)
+            
+            country_name = self.geo.get_country_name(country_code) if country_code != "GLOBAL" else "Global"
+            
+            response = f"✅ **Country set to {country_name}!**\n\n"
+            response += f"📍 Found **{bookmaker_count} bookmakers** available in your region!\n\n"
+            
+            # Show top 3 bookmakers
+            response += "**Top Bookmakers:**\n"
+            for i, bookie in enumerate(bookmakers_list[:3], 1):
+                response += f"{i}. {bookie['name']} - {bookie['commission']}% commission\n"
+            
+            if bookmaker_count > 3:
+                response += f"\n_+ {bookmaker_count - 3} more available_\n"
+            
+            response += f"\n💡 Use /bookmakers to see the complete list!"
+            
+            await query.edit_message_text(response, parse_mode='Markdown')
     
     async def joke_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Send a random betting joke to the user"""
