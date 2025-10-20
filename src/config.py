@@ -118,8 +118,34 @@ VVIP_PRICING = {
     }
 }
 
-# Stripe configuration
+# Payment gateway configuration
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
+FLUTTERWAVE_SECRET_KEY = os.getenv("FLUTTERWAVE_SECRET_KEY", "")
+FLUTTERWAVE_PUBLIC_KEY = os.getenv("FLUTTERWAVE_PUBLIC_KEY", "")
+
+# Supported payment methods by region
+PAYMENT_METHODS = {
+    "africa": {
+        "providers": ["flutterwave"],
+        "methods": ["mobile_money", "card", "bank_transfer", "ussd"],
+        "currencies": ["NGN", "GHS", "KES", "ZAR", "TZS", "UGX", "RWF"]
+    },
+    "latam": {
+        "providers": ["stripe"],
+        "methods": ["pix", "card", "oxxo"],
+        "currencies": ["BRL", "MXN", "ARS", "CLP", "COP", "PEN"]
+    },
+    "asia": {
+        "providers": ["stripe"],
+        "methods": ["alipay", "wechat", "upi", "card"],
+        "currencies": ["CNY", "INR", "SGD", "MYR", "THB"]
+    },
+    "global": {
+        "providers": ["stripe"],
+        "methods": ["card"],
+        "currencies": ["USD", "EUR", "GBP"]
+    }
+}
 
 BETTING_SITES = {
     "bet365": {

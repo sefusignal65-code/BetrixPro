@@ -8,6 +8,17 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 **Last Updated**: October 20, 2025
 
 ## Recent Changes
+- **2025-10-20 LATE NIGHT**: Local Payment Methods Integration
+  - **Multi-provider payment system** supporting Stripe + Flutterwave
+  - **African mobile money**: M-Pesa, MTN Mobile Money, Airtel Money via Flutterwave
+  - **Brazil PIX**: Instant bank transfers via Stripe
+  - **China payments**: Alipay and WeChat Pay via Stripe
+  - **India UPI**: PhonePe, Google Pay, Paytm via Stripe  
+  - **Mexico OXXO**: Cash payments at 18,000+ stores via Stripe
+  - **Auto-currency conversion**: Shows prices in local currency (NGN, KES, BRL, MXN, etc.)
+  - **Smart payment routing**: Users see only methods available in their country
+  - **15+ payment methods** across Africa, LATAM, Asia, and global markets
+
 - **2025-10-20 EVENING**: Worldwide Fixtures & Country-Specific Monetization
   - **The Odds API integration** for real-time worldwide betting data (30+ sports, 50+ bookmakers)
   - **Country-specific affiliate system** with 15 bookmakers across all regions
@@ -111,7 +122,10 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 - `OPENAI_API_KEY`: From platform.openai.com (required)
 - `ADMIN_IDS`: Comma-separated list of admin user IDs (required)
 - `SESSION_SECRET`: For Flask sessions (required)
-- `THE_ODDS_API_KEY`: **NEW!** For live worldwide sports data from The Odds API
+- `THE_ODDS_API_KEY`: For live worldwide sports data from The Odds API
+- `STRIPE_SECRET_KEY`: For global payments (cards, PIX, Alipay, OXXO, UPI)
+- `FLUTTERWAVE_SECRET_KEY`: For African mobile money and local payments
+- `FLUTTERWAVE_PUBLIC_KEY`: For Flutterwave frontend integration
 
 ### Getting THE_ODDS_API_KEY (Free Tier Available!)
 1. Visit: https://the-odds-api.com/
@@ -126,6 +140,31 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 - ✅ Live odds updated in real-time
 - ✅ Pre-match and in-play odds
 - ✅ 500 FREE requests/month (upgradable)
+
+### Payment Gateway Setup
+
+**Stripe (Global - Cards, PIX, Alipay, OXXO, UPI)**
+1. Sign up: https://stripe.com
+2. Get API key: Dashboard → Developers → API keys
+3. Add `STRIPE_SECRET_KEY` to Replit Secrets (starts with `sk_`)
+4. Test with card: 4242 4242 4242 4242
+5. **Supported methods**: Cards (global), PIX (Brazil), Alipay/WeChat (China), OXXO (Mexico), UPI (India)
+
+**Flutterwave (Africa - Mobile Money, Cards, Bank Transfers)**
+1. Sign up: https://flutterwave.com
+2. Complete KYC verification (1-2 business days)
+3. Get keys: Settings → API → Live Keys
+4. Add `FLUTTERWAVE_SECRET_KEY` and `FLUTTERWAVE_PUBLIC_KEY` to Replit Secrets
+5. **Supported countries**: Nigeria, Ghana, Kenya, South Africa, Tanzania, Uganda, Rwanda
+6. **Methods**: M-Pesa, MTN Mobile Money, Airtel Money, bank transfers, cards, USSD
+
+**Supported Payment Methods by Region:**
+- **Africa** (Flutterwave): Mobile Money, Cards, Bank Transfer, USSD
+- **Brazil** (Stripe): PIX instant transfers
+- **Mexico** (Stripe): Cards, OXXO cash payments
+- **China** (Stripe): Alipay, WeChat Pay
+- **India** (Stripe): UPI (PhonePe, Google Pay, Paytm)
+- **Global** (Stripe): Credit/debit cards (Visa, Mastercard, Amex)
 
 ### Database Schema
 ```sql

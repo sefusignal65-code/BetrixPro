@@ -1,11 +1,12 @@
 import asyncio
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, ContextTypes, filters
-from src.config import TELEGRAM_BOT_TOKEN, PERSONAS, SUPPORTED_LANGUAGES, AFFILIATE_COMMISSION_RATE, ADMIN_IDS, ADMIN_USERNAME, VVIP_PRICING
+from src.config import TELEGRAM_BOT_TOKEN, PERSONAS, SUPPORTED_LANGUAGES, AFFILIATE_COMMISSION_RATE, ADMIN_IDS, ADMIN_USERNAME, VVIP_PRICING, PAYMENT_METHODS
 from src.database import Database
 from src.ai_service import AIService
 from src.sports_service import SportsDataService
 from src.admin_service import AdminService
+from src.payment_service import PaymentService
 from src.translations import get_text
 
 class BetrixBot:
@@ -14,6 +15,7 @@ class BetrixBot:
         self.ai = AIService()
         self.sports = SportsDataService()
         self.admin = AdminService(self.db)
+        self.payment = PaymentService()
         self.app = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
         
         self.app.add_handler(CommandHandler("start", self.start_command))
@@ -416,10 +418,11 @@ Use /language to change language"""
         await update.message.reply_text(response)
     
     async def upgrade_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Handle subscription upgrades"""
+        """Handle subscription upgrades with local payment options"""
         user = update.effective_user
-        user_data = self.db.get_user(user.id) or {'tier': 'basic'}
+        user_data = self.db.get_user(user.id) or {'tier': 'basic', 'country_code': None}
         current_tier = user_data.get('tier', 'basic')
+        country_code = user_data.get('country_code') or 'US'
         
         # Determine target tier
         target_tier = "premium"
@@ -442,26 +445,56 @@ Use /language to change language"""
             return
         
         tier_info = VVIP_PRICING[target_tier]
-        price = tier_info['price']
+        usd_price = tier_info['price']
         
-        # Generate payment link (using website domain)
-        import os
-        domain = os.getenv('REPLIT_DEV_DOMAIN', 'your-bot.replit.app')
-        payment_url = f"https://{domain}/subscribe?tier={target_tier}&user_id={user.id}"
+        # Get local currency and price
+        local_currency = self.payment.get_payment_currencies(country_code)
+        local_price = self.payment.convert_to_local_currency(usd_price, local_currency)
         
-        response = f"💳 UPGRADE TO {tier_info['name'].upper()}\n\n"
-        response += f"💰 Price: ${price:.2f}/month\n\n"
-        response += "🎁 You'll get:\n"
+        # Get available payment methods for user's country
+        payment_methods = self.payment.get_available_methods(country_code)
+        
+        response = f"💎 UPGRADE TO {tier_info['name'].upper()}\n\n"
+        
+        if local_currency != 'USD':
+            response += f"💰 Price: {local_currency} {local_price:,.2f}/month (${usd_price:.2f} USD)\n\n"
+        else:
+            response += f"💰 Price: ${usd_price:.2f}/month\n\n"
+        
+        response += "🎁 Benefits:\n"
         for feature in tier_info['features']:
             response += f"{feature}\n"
         
-        response += f"\n🔗 Click here to subscribe:\n{payment_url}\n\n"
-        response += "✨ Payment is secure and processed by Stripe\n"
-        response += "🔄 Cancel anytime, no questions asked!"
+        response += "\n💳 CHOOSE YOUR PAYMENT METHOD:\n\n"
         
-        keyboard = InlineKeyboardMarkup([
-            [InlineKeyboardButton(f"💳 Subscribe to {tier_info['name']}", url=payment_url)]
-        ])
+        # Show available payment methods
+        keyboard_buttons = []
+        for method in payment_methods:
+            if country_code in method['countries'] or 'ALL' in method['countries']:
+                response += f"{method['icon']} {method['name']}\n"
+                response += f"   {method['description']}\n\n"
+                
+                # Create payment URL
+                domain = os.getenv('REPLIT_DEV_DOMAIN', 'your-bot.replit.app')
+                payment_url = f"https://{domain}/payment-select?tier={target_tier}&user_id={user.id}&method={method['id']}&country={country_code}"
+                
+                keyboard_buttons.append([
+                    InlineKeyboardButton(
+                        f"{method['icon']} Pay with {method['name']}", 
+                        url=payment_url
+                    )
+                ])
+        
+        if not keyboard_buttons:
+            response += "⚠️ Please set your country first with /setcountry <CODE>\n"
+            response += "Example: /setcountry NG (for Nigeria)"
+            await update.message.reply_text(response)
+            return
+        
+        response += "✨ All payments are secure and encrypted\n"
+        response += "🔄 Cancel subscription anytime, no questions asked!"
+        
+        keyboard = InlineKeyboardMarkup(keyboard_buttons[:5])  # Limit to 5 buttons max
         
         await update.message.reply_text(response, reply_markup=keyboard)
     

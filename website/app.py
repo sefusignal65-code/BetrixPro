@@ -13,13 +13,17 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.database import Database
 from src.sports_service import SportsDataService
-from src.config import BETTING_SITES, TELEGRAM_BOT_TOKEN, VVIP_PRICING, STRIPE_SECRET_KEY
+from src.config import BETTING_SITES, TELEGRAM_BOT_TOKEN, VVIP_PRICING, STRIPE_SECRET_KEY, FLUTTERWAVE_SECRET_KEY, PAYMENT_METHODS
 from src.bot import BetrixBot
 from src.self_healing import self_healing_monitor
 from src.watchdog import system_watchdog
+from src.payment_service import PaymentService
 
 # Configure Stripe
 stripe.api_key = STRIPE_SECRET_KEY
+
+# Initialize payment service
+payment_service = PaymentService()
 
 app = Flask(__name__)
 CORS(app)
@@ -208,6 +212,162 @@ def payment_success():
 @app.route('/payment-cancel')
 def payment_cancel():
     return '<html><body style="font-family:sans-serif;text-align:center;padding:50px;"><h1>Payment Cancelled</h1><p>No charges were made. Return to the bot and use /subscribe to try again.</p></body></html>'
+
+@app.route('/payment-select')
+def payment_select():
+    """Payment method selection and routing"""
+    tier = request.args.get('tier', 'premium')
+    user_id = request.args.get('user_id')
+    method = request.args.get('method', 'stripe_card')
+    country = request.args.get('country', 'US')
+    
+    if not user_id or tier not in VVIP_PRICING:
+        return "Invalid request", 400
+    
+    tier_info = VVIP_PRICING[tier]
+    
+    # Route to appropriate payment provider
+    if method.startswith('flutterwave_'):
+        return redirect(f"/payment-flutterwave?tier={tier}&user_id={user_id}&method={method}&country={country}")
+    elif method.startswith('stripe_'):
+        return redirect(f"/payment-stripe?tier={tier}&user_id={user_id}&method={method}&country={country}")
+    else:
+        return "Payment method not supported", 400
+
+@app.route('/payment-flutterwave')
+def payment_flutterwave():
+    """Flutterwave payment page"""
+    tier = request.args.get('tier', 'premium')
+    user_id = request.args.get('user_id')
+    method = request.args.get('method', 'flutterwave_card')
+    country = request.args.get('country', 'NG')
+    
+    if not FLUTTERWAVE_SECRET_KEY:
+        return "Flutterwave not configured. Contact support.", 503
+    
+    tier_info = VVIP_PRICING.get(tier)
+    if not tier_info:
+        return "Invalid tier", 400
+    
+    # Get user data
+    try:
+        user_data = db.get_user(int(user_id))
+        email = user_data.get('username', f'user{user_id}') + '@telegram.user' if user_data else f'user{user_id}@telegram.user'
+    except:
+        email = f'user{user_id}@telegram.user'
+    
+    # Get local currency and price
+    currency = payment_service.get_payment_currencies(country)
+    usd_price = tier_info['price']
+    local_price = payment_service.convert_to_local_currency(usd_price, currency)
+    
+    # Create Flutterwave payment
+    payment_result = payment_service.create_flutterwave_payment(
+        user_id=user_id,
+        amount=local_price,
+        currency=currency,
+        email=email,
+        phone_number=None,
+        payment_method=method,
+        tier=tier
+    )
+    
+    if payment_result.get('success'):
+        return redirect(payment_result['payment_url'])
+    else:
+        return f"Payment error: {payment_result.get('error')}", 500
+
+@app.route('/payment-stripe')
+def payment_stripe():
+    """Stripe payment with local methods (PIX, Alipay, etc.)"""
+    tier = request.args.get('tier', 'premium')
+    user_id = request.args.get('user_id')
+    method = request.args.get('method', 'stripe_card')
+    country = request.args.get('country', 'US')
+    
+    if not STRIPE_SECRET_KEY:
+        return "Stripe not configured. Contact support.", 503
+    
+    tier_info = VVIP_PRICING.get(tier)
+    if not tier_info:
+        return "Invalid tier", 400
+    
+    # Map method to Stripe payment method type
+    payment_method_types = {
+        'stripe_card': ['card'],
+        'stripe_pix': ['pix'],
+        'stripe_alipay': ['alipay'],
+        'stripe_wechat': ['wechat_pay'],
+        'stripe_oxxo': ['oxxo'],
+        'stripe_upi': ['upi']
+    }
+    
+    method_types = payment_method_types.get(method, ['card'])
+    
+    # Get local price
+    currency = payment_service.get_payment_currencies(country)
+    usd_price = tier_info['price']
+    local_price = payment_service.convert_to_local_currency(usd_price, currency)
+    
+    domain = os.getenv('REPLIT_DEV_DOMAIN', 'localhost:5000')
+    
+    try:
+        checkout_session = stripe.checkout.Session.create(
+            payment_method_types=method_types,
+            line_items=[{
+                'price_data': {
+                    'currency': currency.lower(),
+                    'unit_amount': int(local_price * 100),
+                    'product_data': {
+                        'name': f'BETRIX {tier_info["name"]}',
+                        'description': 'Monthly subscription',
+                    },
+                    'recurring': {'interval': 'month'},
+                },
+                'quantity': 1,
+            }],
+            mode='subscription',
+            success_url=f'https://{domain}/payment-success?tier={tier}&user_id={user_id}',
+            cancel_url=f'https://{domain}/payment-cancel',
+            metadata={'tier': tier, 'user_id': user_id, 'country': country}
+        )
+        return redirect(checkout_session.url, code=303)
+    except Exception as e:
+        return f"Payment error: {str(e)}", 500
+
+@app.route('/payment-callback')
+def payment_callback():
+    """Flutterwave payment callback"""
+    status = request.args.get('status')
+    tx_ref = request.args.get('tx_ref')
+    transaction_id = request.args.get('transaction_id')
+    
+    if status == 'successful' and transaction_id:
+        # Verify payment
+        verification = payment_service.verify_flutterwave_payment(transaction_id)
+        
+        if verification.get('verified'):
+            # Extract metadata
+            meta = verification.get('meta', {})
+            user_id = meta.get('user_id')
+            tier = meta.get('tier')
+            
+            # Upgrade user
+            if user_id and tier:
+                try:
+                    db.update_user_settings(int(user_id), tier=tier)
+                    tier_name = VVIP_PRICING.get(tier, {}).get('name', 'Premium')
+                    return f'<html><body style="font-family:sans-serif;text-align:center;padding:50px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);"><div style="background:white;padding:50px;border-radius:15px;max-width:500px;margin:auto;"><div style="font-size:80px">🎉</div><h1>Welcome to {tier_name}!</h1><p>Payment successful! Your subscription is now active.</p><p>Return to Telegram and type /settings to see your new tier.</p></div></body></html>'
+                except Exception as e:
+                    print(f"Error upgrading user: {e}")
+            
+            return '<html><body style="text-align:center;padding:50px;"><h1>Payment Successful!</h1><p>Return to the bot</p></body></html>'
+        else:
+            return '<html><body style="text-align:center;padding:50px;"><h1>Payment Verification Failed</h1><p>Please contact support</p></body></html>'
+    elif status == 'cancelled':
+        return redirect('/payment-cancel')
+    else:
+        return '<html><body style="text-align:center;padding:50px;"><h1>Payment Failed</h1><p>Return to the bot and try again</p></body></html>'
 
 @app.route('/telegram-webhook', methods=['POST'])
 def telegram_webhook():
