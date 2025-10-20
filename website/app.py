@@ -55,16 +55,20 @@ def telegram_webhook():
         return jsonify({"error": "Bot not initialized"}), 503
     
     try:
-        update = Update.de_json(request.get_json(force=True), telegram_app.bot)
+        json_data = request.get_json(force=True)
+        update = Update.de_json(json_data, telegram_app.bot)
+        
+        print(f"📥 Received update: {update.update_id}")
         
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
-        loop.run_until_complete(telegram_app.update_queue.put(update))
+        loop.run_until_complete(telegram_app.process_update(update))
         loop.close()
         
+        print(f"✅ Processed update: {update.update_id}")
         return jsonify({"status": "ok"}), 200
     except Exception as e:
-        print(f"Error processing webhook: {e}")
+        print(f"❌ Error processing webhook: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({"error": str(e)}), 500
