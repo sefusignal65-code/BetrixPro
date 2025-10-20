@@ -62,6 +62,11 @@ class BetrixBot:
         self.app.add_handler(CommandHandler("upgrade", self.upgrade_command))
         self.app.add_handler(CommandHandler("store", self.store_command))
         self.app.add_handler(CommandHandler("shop", self.store_command))
+        self.app.add_handler(CommandHandler("menu", self.menu_command))
+        self.app.add_handler(CommandHandler("trackbet", self.trackbet_command))
+        self.app.add_handler(CommandHandler("wallet", self.wallet_command))
+        self.app.add_handler(CommandHandler("earnings", self.wallet_command))
+        self.app.add_handler(CommandHandler("support", self.support_command))
         
         # Gamification commands
         self.app.add_handler(CommandHandler("leaderboard", self.gamif_handlers.leaderboard_command))
@@ -95,15 +100,105 @@ class BetrixBot:
             self.db.create_user(user.id, user.username, referred_by)
             user_data = self.db.get_user(user.id)
         
-        welcome_text = get_text(user_data['language'], 'welcome')
-        await update.message.reply_text(welcome_text)
+        # Enhanced welcome message with buttons
+        welcome_text = f"""🎰 **Welcome to BETRIX!**
+
+Hey {user.first_name}! I'm your AI-powered sports betting assistant.
+
+💡 **What I Can Do:**
+• 📊 Live match tracking & analysis
+• 🎯 AI-powered betting tips
+• 🏆 Gamification & leaderboards
+• 💰 70+ bookmakers worldwide
+• 🔥 Exclusive fixed matches
+• 🛒 Premium betting products
+
+👇 **Quick Start:**
+"""
+        
+        keyboard = [
+            [
+                InlineKeyboardButton("⚡ Live Matches", callback_data="cmd_live"),
+                InlineKeyboardButton("🎯 Get Tips", callback_data="cmd_tips")
+            ],
+            [
+                InlineKeyboardButton("🏪 Store", callback_data="cmd_store"),
+                InlineKeyboardButton("🎰 Bookmakers", callback_data="cmd_bookmakers")
+            ],
+            [
+                InlineKeyboardButton("🏆 Leaderboard", callback_data="show_leaderboard"),
+                InlineKeyboardButton("👤 My Profile", callback_data="show_profile")
+            ],
+            [InlineKeyboardButton("📋 All Commands", callback_data="cmd_help")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(welcome_text, reply_markup=reply_markup, parse_mode='Markdown')
     
     async def help_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user = update.effective_user
         user_data = self.db.get_user(user.id) or {'language': 'en'}
         
-        help_text = get_text(user_data['language'], 'help')
-        await update.message.reply_text(help_text)
+        help_text = """📚 **BETRIX COMMAND CENTER**
+
+🎲 **BETTING FEATURES:**
+• `/live` - Live matches happening now
+• `/upcoming` - Upcoming matches
+• `/tips` - AI-powered betting tips
+• `/analyze` - Deep match analysis
+• `/trackbet` - Track your bets manually
+• `/mybets` - View your bet history
+
+🏆 **GAMIFICATION:**
+• `/leaderboard` - Global rankings
+• `/achievements` - Your badges & rewards
+• `/profile` - Your player profile
+• `/ai_stats` - AI transparency dashboard
+
+💰 **BOOKMAKERS & MONEY:**
+• `/bookmakers` - 70+ worldwide bookmakers
+• `/setcountry` - Set your region
+• `/wallet` - View earnings & payments
+• `/referral` - Earn affiliate commissions
+
+🏪 **STORE & PREMIUM:**
+• `/store` - Premium products & tools
+• `/subscribe` - View subscription plans
+• `/upgrade` - Upgrade your account
+
+⚙️ **SETTINGS:**
+• `/persona` - Change AI personality
+• `/language` - Change language
+• `/settings` - View all settings
+
+🎉 **FUN FEATURES:**
+• `/joke` - Betting jokes
+• `/meme` - Betting memes
+• `/motivate` - Inspirational quotes
+• `/roast` - Get roasted
+
+📞 **SUPPORT:**
+• `/support` - Contact us
+• `/menu` - Quick navigation
+
+Type any command to get started!
+"""
+        
+        keyboard = [
+            [
+                InlineKeyboardButton("⚡ Live", callback_data="cmd_live"),
+                InlineKeyboardButton("🎯 Tips", callback_data="cmd_tips"),
+                InlineKeyboardButton("🏪 Store", callback_data="cmd_store")
+            ],
+            [
+                InlineKeyboardButton("🏆 Leaderboard", callback_data="show_leaderboard"),
+                InlineKeyboardButton("👤 Profile", callback_data="show_profile")
+            ],
+            [InlineKeyboardButton("📋 Main Menu", callback_data="cmd_menu")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(help_text, reply_markup=reply_markup, parse_mode='Markdown')
     
     async def live_matches_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user = update.effective_user
@@ -341,6 +436,43 @@ Use /language to change language"""
         elif query.data.startswith("confirm_crypto_"):
             payment_id = query.data.replace("confirm_crypto_", "")
             await self.handle_crypto_payment_confirmation(update, context, payment_id)
+        
+        # New command callbacks
+        elif query.data == "cmd_live":
+            await query.message.reply_text("Loading live matches...")
+            await self.live_matches_command(update, context)
+        elif query.data == "cmd_upcoming":
+            await query.message.reply_text("Loading upcoming matches...")
+            await self.upcoming_matches_command(update, context)
+        elif query.data == "cmd_tips":
+            await query.message.reply_text("Generating AI tips...")
+            await self.betting_tips_command(update, context)
+        elif query.data == "cmd_analyze":
+            await query.message.reply_text("Analyzing matches...")
+            await self.analyze_command(update, context)
+        elif query.data == "cmd_bookmakers":
+            await query.message.reply_text("Loading bookmakers...")
+            await self.bookmakers_command(update, context)
+        elif query.data == "cmd_store":
+            await self.store.show_store_menu(update, context)
+        elif query.data == "cmd_help":
+            await query.message.reply_text("Loading help...")
+            await self.help_command(update, context)
+        elif query.data == "cmd_menu":
+            await query.message.reply_text("Opening menu...")
+            await self.menu_command(update, context)
+        elif query.data == "cmd_wallet":
+            await query.message.reply_text("Loading wallet...")
+            await self.wallet_command(update, context)
+        elif query.data == "cmd_support":
+            await query.message.reply_text("Loading support...")
+            await self.support_command(update, context)
+        elif query.data == "cmd_settings":
+            await query.message.reply_text("Loading settings...")
+            await self.settings_command(update, context)
+        elif query.data == "cmd_referral":
+            await query.message.reply_text("Loading referral info...")
+            await self.referral_command(update, context)
     
     def is_admin(self, user):
         if ADMIN_IDS and user.id in ADMIN_IDS:
@@ -1016,6 +1148,238 @@ Use /language to change language"""
     async def store_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle /store command to open marketplace"""
         await self.store.show_store_menu(update, context)
+    
+    async def menu_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Central navigation menu with quick access to all features"""
+        user = update.effective_user
+        user_data = self.db.get_user(user.id) or {'tier': 'basic'}
+        
+        message = f"""📋 **BETRIX MAIN MENU**
+
+Welcome back, {user.first_name}!
+👑 **Tier:** {user_data.get('tier', 'basic').upper()}
+
+Choose an action below:
+"""
+        
+        keyboard = [
+            [
+                InlineKeyboardButton("⚡ Live Matches", callback_data="cmd_live"),
+                InlineKeyboardButton("📅 Upcoming", callback_data="cmd_upcoming")
+            ],
+            [
+                InlineKeyboardButton("🎯 AI Tips", callback_data="cmd_tips"),
+                InlineKeyboardButton("📊 Analyze", callback_data="cmd_analyze")
+            ],
+            [
+                InlineKeyboardButton("🎰 Bookmakers", callback_data="cmd_bookmakers"),
+                InlineKeyboardButton("🏪 Store", callback_data="store_menu")
+            ],
+            [
+                InlineKeyboardButton("🏆 Leaderboard", callback_data="show_leaderboard"),
+                InlineKeyboardButton("👤 Profile", callback_data="show_profile")
+            ],
+            [
+                InlineKeyboardButton("💰 My Wallet", callback_data="cmd_wallet"),
+                InlineKeyboardButton("⚙️ Settings", callback_data="cmd_settings")
+            ],
+            [InlineKeyboardButton("📞 Support", callback_data="cmd_support")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(message, reply_markup=reply_markup, parse_mode='Markdown')
+    
+    async def trackbet_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Allow users to manually track their bets"""
+        user = update.effective_user
+        
+        if not context.args or len(context.args) < 3:
+            help_text = """📝 **TRACK YOUR BET**
+
+**Usage:** `/trackbet <match> <selection> <odds> [stake]`
+
+**Examples:**
+• `/trackbet "Man Utd vs Chelsea" "Man Utd Win" 2.50 100`
+• `/trackbet "Lakers vs Bulls" "Lakers -5.5" 1.90`
+
+**Parameters:**
+• Match: Game description (in quotes if multiple words)
+• Selection: Your pick
+• Odds: Decimal odds
+• Stake: Amount wagered (optional)
+
+💡 **Tip:** Use quotes for multi-word entries!
+"""
+            
+            keyboard = [
+                [InlineKeyboardButton("📊 View My Bets", callback_data="show_my_bets")],
+                [InlineKeyboardButton("🏆 Leaderboard", callback_data="show_leaderboard")]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            
+            await update.message.reply_text(help_text, reply_markup=reply_markup, parse_mode='Markdown')
+            return
+        
+        # Parse bet details
+        try:
+            match_info = context.args[0] if len(context.args) > 0 else "Unknown Match"
+            selection = context.args[1] if len(context.args) > 1 else "Unknown"
+            odds = float(context.args[2]) if len(context.args) > 2 else 1.0
+            stake = float(context.args[3]) if len(context.args) > 3 else 0.0
+            
+            # Track the bet
+            bet_id = self.bet_tracking.add_bet(
+                user_id=user.id,
+                match_info=match_info,
+                selection=selection,
+                odds=odds,
+                stake=stake,
+                bet_type='single',
+                ai_confidence=0.0
+            )
+            
+            # Award XP for tracking bet
+            self.gamification.add_xp(user.id, 5, "Tracked a bet")
+            
+            potential_win = stake * odds if stake > 0 else 0
+            
+            message = f"""✅ **BET TRACKED!**
+
+📋 **Bet Details:**
+• Match: {match_info}
+• Selection: {selection}
+• Odds: {odds}
+• Stake: ${stake:.2f}
+• Potential Win: ${potential_win:.2f}
+• Bet ID: #{bet_id}
+
+🎁 **+5 XP** for tracking your bet!
+
+Good luck! 🍀
+"""
+            
+            keyboard = [
+                [InlineKeyboardButton("📊 My Bets", callback_data="show_my_bets")],
+                [InlineKeyboardButton("🏆 Leaderboard", callback_data="show_leaderboard")]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            
+            await update.message.reply_text(message, reply_markup=reply_markup, parse_mode='Markdown')
+            
+        except ValueError:
+            await update.message.reply_text("❌ Invalid odds or stake. Please use numbers only for odds and stake.")
+        except Exception as e:
+            await update.message.reply_text(f"❌ Error tracking bet: {str(e)}")
+    
+    async def wallet_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Show user's wallet with crypto payments and affiliate earnings"""
+        user = update.effective_user
+        user_data = self.db.get_user(user.id)
+        
+        if not user_data:
+            await update.message.reply_text("❌ User profile not found. Use /start first.")
+            return
+        
+        # Get crypto payments
+        conn = self.db.get_connection()
+        cursor = conn.cursor()
+        cursor.execute('''
+            SELECT COUNT(*), SUM(amount_usd), status 
+            FROM crypto_payments 
+            WHERE user_id = ? 
+            GROUP BY status
+        ''', (user.id,))
+        payment_stats = cursor.fetchall()
+        
+        # Get referral earnings
+        cursor.execute('''
+            SELECT COUNT(*), COALESCE(SUM(commission_earned), 0)
+            FROM referrals 
+            WHERE referrer_id = ?
+        ''', (user.id,))
+        referral_data = cursor.fetchone()
+        conn.close()
+        
+        total_referrals = referral_data[0] if referral_data else 0
+        total_commissions = referral_data[1] if referral_data else 0
+        
+        # Build payment breakdown
+        payment_summary = ""
+        total_spent = 0
+        for stat in payment_stats:
+            count, amount, status = stat
+            if amount:
+                total_spent += amount
+                status_emoji = {"pending": "⏳", "awaiting_confirmation": "🔄", "confirmed": "✅"}.get(status, "❓")
+                payment_summary += f"• {status_emoji} {status.title()}: ${amount:.2f} ({count} orders)\n"
+        
+        if not payment_summary:
+            payment_summary = "• No transactions yet\n"
+        
+        message = f"""💰 **MY WALLET**
+
+👤 **User:** {user.first_name}
+🆔 **ID:** {user.id}
+
+📊 **CRYPTO PAYMENTS:**
+{payment_summary}
+💵 **Total Spent:** ${total_spent:.2f}
+
+🤝 **AFFILIATE EARNINGS:**
+• Referrals: {total_referrals} users
+• Commissions: ${total_commissions:.2f}
+
+💡 **Tips:**
+• Share your referral link to earn commissions
+• Crypto payments go to secure wallets
+• Check /mybets for betting stats
+"""
+        
+        keyboard = [
+            [
+                InlineKeyboardButton("🏪 Shop Now", callback_data="store_menu"),
+                InlineKeyboardButton("🔗 Referral Link", callback_data="cmd_referral")
+            ],
+            [InlineKeyboardButton("📋 Main Menu", callback_data="cmd_menu")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(message, reply_markup=reply_markup, parse_mode='Markdown')
+    
+    async def support_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Contact support"""
+        user = update.effective_user
+        
+        message = f"""📞 **BETRIX SUPPORT**
+
+Hello {user.first_name}! Need help?
+
+**Support Channels:**
+• Telegram: @BETRIX_Support
+• Email: support@betrix.com
+• Response Time: < 24 hours
+
+**Common Issues:**
+• Payment problems → Contact with Payment ID
+• Bet tracking → Use /trackbet command
+• Technical issues → Include screenshots
+• Refund requests → Provide transaction details
+
+**Your Info:**
+• User ID: `{user.id}`
+• Username: @{user.username if user.username else 'Not set'}
+
+💡 **Tip:** Include your User ID when contacting support!
+"""
+        
+        keyboard = [
+            [InlineKeyboardButton("📱 Contact Support", url="https://t.me/BETRIX_Support")],
+            [InlineKeyboardButton("❓ FAQ / Help", callback_data="cmd_help")],
+            [InlineKeyboardButton("📋 Main Menu", callback_data="cmd_menu")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(message, reply_markup=reply_markup, parse_mode='Markdown')
     
     async def handle_crypto_payment_confirmation(self, update: Update, context: ContextTypes.DEFAULT_TYPE, payment_id: str):
         """Handle user confirmation of crypto payment"""
