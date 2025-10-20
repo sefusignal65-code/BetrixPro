@@ -43,6 +43,18 @@ The system includes a **Flask-based website** providing a live odds dashboard an
 - **APScheduler:** For background task scheduling.
 
 ### Recent Changes (October 20, 2025)
+
+**Major UX Enhancement - Streamlined Navigation (Latest):**
+- **Enhanced /start Command:** Rich welcome message with 6 quick-access buttons (Live Matches, Get Tips, Store, Bookmakers, Leaderboard, My Profile) for instant navigation from first interaction.
+- **New /menu Command:** Central navigation hub with comprehensive button layout for all major features (12 buttons organized by category), displays user tier, provides one-click access to all bot capabilities.
+- **Improved /help Command:** Complete command reference with categorized sections (Betting, Gamification, Bookmakers, Store, Settings, Fun, Support) plus quick action buttons for frequently used features.
+- **New /trackbet Command:** Manual bet tracking feature allowing users to log their own bets with match info, selection, odds, and stake. Awards 5 XP for each tracked bet, integrates with gamification system.
+- **New /wallet Command:** Comprehensive earnings dashboard showing crypto payment history (with status breakdown), affiliate earnings, total referrals, and total commissions. Includes quick links to store and referral program.
+- **New /support Command:** Quick support access with multiple contact channels (Telegram, email), common issue guidance, user info display (ID, username) for support tickets.
+- **Button-Based Navigation:** All callback handlers fixed to work seamlessly with inline buttons. Users can navigate entire bot via buttons instead of typing commands, improving mobile UX significantly.
+- **Unified UX Pattern:** Consistent button layouts across all major commands (start, help, menu, trackbet, wallet, support) with themed icons and clear labeling.
+
+**Previous Updates:**
 - **Integrated Secure Crypto Payout System:** Configured two payout wallet addresses as environment secrets:
   - `CRYPTO_PAYOUT_ADDRESS`: For ETH, USDT (ERC-20), USDC (ERC-20), BNB payments
   - `BTC_PAYOUT_ADDRESS`: For Bitcoin payments
