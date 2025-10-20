@@ -87,7 +87,11 @@ def initialize_bot():
         processing_thread = Thread(target=process_updates, daemon=True)
         processing_thread.start()
         import time
-        time.sleep(2)  # Wait for bot initialization
+        # Wait longer for bot to fully initialize
+        for i in range(10):  # Wait up to 5 seconds
+            time.sleep(0.5)
+            if telegram_app is not None:
+                break
         print("🚀 Bot processing thread started")
     else:
         print("⚠️  Bot not started (token missing or already running)")
@@ -95,6 +99,23 @@ def initialize_bot():
 @app.route('/')
 def index():
     return render_template('index.html')
+
+@app.route('/robots.txt')
+def robots():
+    """Serve robots.txt for SEO"""
+    from flask import send_from_directory
+    return send_from_directory('', 'robots.txt')
+
+@app.route('/favicon.ico')
+def favicon():
+    """Serve a simple favicon to prevent 404 errors"""
+    # Return a simple SVG icon as favicon
+    svg_icon = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+        <rect width="100" height="100" rx="15" fill="#667eea"/>
+        <text x="50" y="70" font-size="60" font-weight="bold" fill="white" text-anchor="middle" font-family="Arial">B</text>
+    </svg>'''
+    from flask import Response
+    return Response(svg_icon, mimetype='image/svg+xml')
 
 @app.route('/health')
 def health():

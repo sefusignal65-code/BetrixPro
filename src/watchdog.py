@@ -132,14 +132,29 @@ class SystemWatchdog:
 # Example health check functions
 def check_bot_responsive():
     """Check if the bot is responsive"""
-    # In a real implementation, this would ping the bot
-    # For now, just check if it's initialized
-    from website.app import telegram_app
+    # Check if bot is initialized and ready
+    from website.app import telegram_app, processing_thread
     
+    # If bot token is not configured, skip health check
+    from src.config import TELEGRAM_BOT_TOKEN
+    if not TELEGRAM_BOT_TOKEN:
+        return {
+            "healthy": True,
+            "message": "Bot disabled (no token configured)"
+        }
+    
+    # Check if thread is running
+    if processing_thread is None or not processing_thread.is_alive():
+        return {
+            "healthy": False,
+            "message": "Bot processing thread not running"
+        }
+    
+    # Check if telegram_app is initialized
     if telegram_app is None:
         return {
             "healthy": False,
-            "message": "Bot not initialized"
+            "message": "Bot initializing (this may take a few seconds)"
         }
     
     return {

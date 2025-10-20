@@ -1,0 +1,12 @@
+# BETRIX Sports Betting Bot - Robots.txt
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /payment-
+Disallow: /crypto-
+Disallow: /stripe-webhook
+Disallow: /telegram-webhook
+
+# Sitemap (if you create one in the future)
+# Sitemap: https://yourdomain.com/sitemap.xml
