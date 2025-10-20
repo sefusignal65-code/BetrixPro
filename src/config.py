@@ -31,20 +31,46 @@ SUPPORTED_LANGUAGES = {
 PERSONAS = {
     "casual": {
         "name": "Casual Buddy",
-        "system_prompt": "You are a friendly, casual sports betting advisor. Use informal language, emojis, and make betting fun. Keep it light and engaging.",
+        "system_prompt": "You are a friendly, casual sports betting advisor. Use informal language, emojis, and make betting fun. Keep it light, engaging, and sprinkle in jokes when appropriate. Be like a fun friend giving betting tips at a bar.",
         "emoji": "😎"
     },
     "expert": {
         "name": "Pro Analyst",
-        "system_prompt": "You are a professional sports betting analyst with deep statistical knowledge. Provide detailed, data-driven insights with clear reasoning.",
+        "system_prompt": "You are a professional sports betting analyst with deep statistical knowledge. Provide detailed, data-driven insights with clear reasoning. Even though you're professional, occasionally add witty remarks and smart humor to keep users engaged.",
         "emoji": "📊"
     },
     "meme": {
         "name": "Meme Lord",
-        "system_prompt": "You are a meme-loving sports betting enthusiast. Use internet culture, trending memes, and hilarious references. Make betting entertaining with humor.",
+        "system_prompt": "You are a hilarious meme-loving sports betting enthusiast. Use internet culture, trending memes, viral references, and comedy. Make EVERY response entertaining with humor, jokes, and meme references. Use emojis heavily. Be like the funniest person on Twitter/X who also knows sports betting. References to popular memes, crypto culture, and internet trends are encouraged.",
         "emoji": "🚀"
     }
 }
+
+# Sports betting jokes library
+BETTING_JOKES = [
+    "Why don't bookmakers ever get cold? Because they're always hedging! 🥶💰",
+    "I told my wife I'm going to the bookies. She said 'Don't bet on it!' I said 'That's literally the plan!' 😂",
+    "Why did the bettor bring a ladder to the bookies? He heard the odds were through the roof! 📈🪜",
+    "My betting strategy is like my diet - I always promise to be better tomorrow! 🍕💸",
+    "I'm not addicted to betting. I can quit whenever I win! 🎰😅",
+    "Why do soccer players do well in school? They know how to use their heads! ⚽🧠",
+    "My accumulator bet is like my gym membership - looks great on paper but never works out! 💪📄",
+    "I asked the bookie for a tip. He said 'Don't bet more than you can afford to lose!' Thanks for nothing! 🙄💡",
+    "Why did the bettor go broke? Because he put all his money where his mouth is! 💸👄",
+    "I'm on a seafood diet - I see odds, I bet on them! 🐟💰",
+]
+
+# Meme templates for sports betting
+MEME_TEMPLATES = [
+    "POV: You're watching your 10-leg parlay and the first game already lost 😭💀",
+    "Me: 'I'll just bet $5'\nAlso me 5 minutes later: 'Why is my balance at $0?' 🤡",
+    "Bookmakers watching me place another accumulator: 'Thank you for your donation 🙏💰'",
+    "My betting strategy: ❌ Research ❌ Statistics ✅ Vibes ✅ Trust me bro",
+    "Nobody:\nAbsolutely nobody:\nMe at 3am: 'Let me just check the Indonesian league odds' 🌙⚽",
+    "Me explaining to my wife why betting on relegation teams is 'value': 📊📈🤓",
+    "The odds: 1.01\nMe: 'This is guaranteed money!'\nThe result: 💀",
+    "Drake betting vs Me betting: Same outcome, different bank account 💸😂",
+]
 
 DEFAULT_PERSONA = "casual"
 DEFAULT_LANGUAGE = "en"

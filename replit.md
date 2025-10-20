@@ -85,13 +85,18 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 - `/upcoming` - Upcoming games (with country-specific bookmakers)
 - `/tips` - AI betting tips (with country-specific bookmakers)
 - `/analyze` - Match analysis
+- `/joke` - **NEW!** Get hilarious betting jokes
+- `/meme` - **NEW!** Relatable betting memes
+- `/funfact` - **NEW!** Cool sports trivia
+- `/motivate` - **NEW!** Motivational quotes for bettors
+- `/roast` - **NEW!** Roast your betting choice (playful)
 - `/persona` - Change AI personality
 - `/language` - Change language
 - `/referral` - Get referral code
 - `/stats` - View statistics
 - `/settings` - User settings
-- `/bookmakers` - **NEW!** Show bookmakers for your region
-- `/setcountry` - **NEW!** Set your country (e.g., /setcountry NG)
+- `/bookmakers` - Show bookmakers for your region
+- `/setcountry` - Set your country (e.g., /setcountry NG)
 
 ### Admin Commands
 - `/admin_dashboard` - Platform overview with metrics

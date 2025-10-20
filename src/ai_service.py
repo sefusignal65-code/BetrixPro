@@ -1,6 +1,7 @@
 from openai import OpenAI
 from typing import Optional, List, Dict, Any
-from src.config import OPENAI_API_KEY, PERSONAS
+import random
+from src.config import OPENAI_API_KEY, PERSONAS, BETTING_JOKES, MEME_TEMPLATES
 
 class AIService:
     def __init__(self):
@@ -67,3 +68,31 @@ Provide:
     def get_meme_response(self, topic: str, language: str = "en") -> str:
         prompt = f"Create a funny meme-style response about {topic} in sports betting. Use emojis and internet slang."
         return self.get_response(prompt, "meme", language=language)
+    
+    def get_random_joke(self) -> str:
+        """Get a random sports betting joke"""
+        return random.choice(BETTING_JOKES)
+    
+    def get_random_meme(self) -> str:
+        """Get a random sports betting meme"""
+        return random.choice(MEME_TEMPLATES)
+    
+    def generate_custom_joke(self, topic: str = "sports betting", language: str = "en") -> str:
+        """Generate a custom AI joke about sports betting"""
+        prompt = f"Tell me a hilarious, short joke about {topic}. Make it relatable to bettors. Keep it under 50 words and use emojis."
+        return self.get_response(prompt, "meme", language=language)
+    
+    def generate_motivational_quote(self, language: str = "en") -> str:
+        """Generate a motivational quote for bettors"""
+        prompt = "Give me a motivational quote for sports bettors. Make it inspiring but also a bit funny. Add emojis."
+        return self.get_response(prompt, "casual", language=language)
+    
+    def roast_user_bet(self, bet_description: str, language: str = "en") -> str:
+        """Playfully roast a user's betting choice"""
+        prompt = f"The user just told me they're betting on: {bet_description}. Give them a funny, playful roast about their choice. Keep it lighthearted and add betting advice. Use memes and emojis."
+        return self.get_response(prompt, "meme", language=language)
+    
+    def generate_fun_fact(self, language: str = "en") -> str:
+        """Generate a fun fact about sports or betting"""
+        prompt = "Tell me an interesting, mind-blowing fun fact about sports, betting, or sports history. Make it entertaining and add emojis. Keep it under 100 words."
+        return self.get_response(prompt, "casual", language=language)

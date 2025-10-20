@@ -29,6 +29,11 @@ class BetrixBot:
         self.app.add_handler(CommandHandler("settings", self.settings_command))
         self.app.add_handler(CommandHandler("bookmakers", self.bookmakers_command))
         self.app.add_handler(CommandHandler("setcountry", self.setcountry_command))
+        self.app.add_handler(CommandHandler("joke", self.joke_command))
+        self.app.add_handler(CommandHandler("meme", self.meme_command))
+        self.app.add_handler(CommandHandler("funfact", self.funfact_command))
+        self.app.add_handler(CommandHandler("motivate", self.motivate_command))
+        self.app.add_handler(CommandHandler("roast", self.roast_command))
         
         self.app.add_handler(CommandHandler("admin_dashboard", self.admin_dashboard_command))
         self.app.add_handler(CommandHandler("admin_earnings", self.admin_earnings_command))
@@ -311,6 +316,69 @@ Use /language to change language"""
         response += f"Use /bookmakers to see all available betting sites."
         
         await update.message.reply_text(response)
+    
+    async def joke_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Send a random betting joke to the user"""
+        user = update.effective_user
+        user_data = self.db.get_user(user.id) or {'language': 'en'}
+        
+        # Mix of pre-written and AI-generated jokes
+        import random
+        if random.random() < 0.5:
+            joke = self.ai.get_random_joke()
+        else:
+            joke = self.ai.generate_custom_joke(language=user_data['language'])
+        
+        await update.message.reply_text(f"😂 JOKE TIME 😂\n\n{joke}\n\n💡 Use /meme for memes or /funfact for cool trivia!")
+    
+    async def meme_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Send a random betting meme to the user"""
+        user = update.effective_user
+        user_data = self.db.get_user(user.id) or {'language': 'en'}
+        
+        meme = self.ai.get_random_meme()
+        
+        response = f"🔥 MEME ALERT 🔥\n\n{meme}\n\n"
+        response += "Tag a friend who needs to see this! 😂\n"
+        response += "Use /joke for jokes or /motivate for inspiration!"
+        
+        await update.message.reply_text(response)
+    
+    async def funfact_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Send a fun fact about sports or betting"""
+        user = update.effective_user
+        user_data = self.db.get_user(user.id) or {'language': 'en'}
+        
+        fun_fact = self.ai.generate_fun_fact(language=user_data['language'])
+        
+        await update.message.reply_text(f"🤯 FUN FACT 🤯\n\n{fun_fact}\n\n📚 Learn something new every day!")
+    
+    async def motivate_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Send a motivational quote for bettors"""
+        user = update.effective_user
+        user_data = self.db.get_user(user.id) or {'language': 'en'}
+        
+        quote = self.ai.generate_motivational_quote(language=user_data['language'])
+        
+        await update.message.reply_text(f"💪 MOTIVATION 💪\n\n{quote}\n\n🚀 Let's get those wins!")
+    
+    async def roast_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Playfully roast a user's betting choice"""
+        user = update.effective_user
+        user_data = self.db.get_user(user.id) or {'language': 'en'}
+        
+        if not context.args:
+            await update.message.reply_text(
+                "Tell me what you're betting on and I'll roast you! 😈\n\n"
+                "Usage: /roast <your bet>\n"
+                "Example: /roast Man United to win the league"
+            )
+            return
+        
+        bet_description = " ".join(context.args)
+        roast = self.ai.roast_user_bet(bet_description, language=user_data['language'])
+        
+        await update.message.reply_text(f"🔥 ROAST TIME 🔥\n\n{roast}")
     
     async def admin_dashboard_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user = update.effective_user

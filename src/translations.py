@@ -9,14 +9,24 @@ TRANSLATIONS = {
 /tips - Get AI betting tips
 /analyze - Analyze a specific match
 
+🎭 Entertainment:
+/joke - Hilarious betting jokes
+/meme - Relatable betting memes
+/funfact - Cool sports trivia
+/motivate - Motivational quotes
+/roast - Roast your betting choice
+
 👤 Personalization:
 /persona - Change AI personality (casual/expert/meme)
 /language - Change language
 
+🌍 Location:
+/setcountry - Set your country code
+/bookmakers - View regional bookmakers
+
 💰 Affiliate & Stats:
 /referral - Get your referral code
 /stats - View your betting stats
-/earnings - Check affiliate earnings
 
 ⚙️ Settings:
 /settings - View your settings
