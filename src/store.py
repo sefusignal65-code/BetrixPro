@@ -306,26 +306,37 @@ Browse our categories:
 **Select Payment Method:**
 """
         
-        # Build payment method keyboard (simplified for now)
-        keyboard = [
-            [InlineKeyboardButton("💳 Credit/Debit Card", callback_data=f"store_pay_{product_id}_card")],
-            [InlineKeyboardButton("₿ Bitcoin (BTC)", callback_data=f"store_pay_{product_id}_btc")],
-            [InlineKeyboardButton("Ξ Ethereum (ETH)", callback_data=f"store_pay_{product_id}_eth")],
-            [InlineKeyboardButton("₮ USDT", callback_data=f"store_pay_{product_id}_usdt")],
-            [InlineKeyboardButton("⬅️ Back", callback_data=f"store_product_{product_id}")]
-        ]
+        # Build comprehensive payment method keyboard
+        keyboard = []
         
-        # Add local payment methods based on country
+        # Global card payments (always available)
+        keyboard.append([InlineKeyboardButton("💳 Credit/Debit Card (Global)", callback_data=f"store_pay_{product_id}_card")])
+        
+        # Regional payment methods based on country
         if country_code in ['NG', 'KE', 'GH', 'ZA', 'TZ', 'UG', 'RW']:
-            keyboard.insert(1, [InlineKeyboardButton("📱 Mobile Money", callback_data=f"store_pay_{product_id}_momo")])
+            keyboard.append([InlineKeyboardButton("📱 Mobile Money (M-Pesa, MTN)", callback_data=f"store_pay_{product_id}_momo")])
         elif country_code == 'BR':
-            keyboard.insert(1, [InlineKeyboardButton("🇧🇷 PIX", callback_data=f"store_pay_{product_id}_pix")])
+            keyboard.append([InlineKeyboardButton("🇧🇷 PIX (Instant)", callback_data=f"store_pay_{product_id}_pix")])
         elif country_code == 'MX':
-            keyboard.insert(1, [InlineKeyboardButton("🏪 OXXO", callback_data=f"store_pay_{product_id}_oxxo")])
+            keyboard.append([InlineKeyboardButton("🏪 OXXO (Cash)", callback_data=f"store_pay_{product_id}_oxxo")])
         elif country_code == 'IN':
-            keyboard.insert(1, [InlineKeyboardButton("🇮🇳 UPI", callback_data=f"store_pay_{product_id}_upi")])
-        elif country_code in ['CN', 'HK']:
-            keyboard.insert(1, [InlineKeyboardButton("🇨🇳 Alipay", callback_data=f"store_pay_{product_id}_alipay")])
+            keyboard.append([InlineKeyboardButton("🇮🇳 UPI (PhonePe, GPay)", callback_data=f"store_pay_{product_id}_upi")])
+        elif country_code in ['CN', 'HK', 'TW', 'SG']:
+            keyboard.append([InlineKeyboardButton("🇨🇳 Alipay", callback_data=f"store_pay_{product_id}_alipay")])
+        
+        # Cryptocurrency options (always available)
+        keyboard.append([
+            InlineKeyboardButton("₿ Bitcoin", callback_data=f"store_pay_{product_id}_btc"),
+            InlineKeyboardButton("Ξ Ethereum", callback_data=f"store_pay_{product_id}_eth")
+        ])
+        keyboard.append([
+            InlineKeyboardButton("₮ USDT", callback_data=f"store_pay_{product_id}_usdt"),
+            InlineKeyboardButton("💎 USDC", callback_data=f"store_pay_{product_id}_usdc")
+        ])
+        keyboard.append([InlineKeyboardButton("🪙 BNB", callback_data=f"store_pay_{product_id}_bnb")])
+        
+        # Back button
+        keyboard.append([InlineKeyboardButton("⬅️ Back", callback_data=f"store_product_{product_id}")])
         
         reply_markup = InlineKeyboardMarkup(keyboard)
         

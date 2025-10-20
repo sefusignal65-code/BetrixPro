@@ -125,6 +125,24 @@ class Database:
             )
         ''')
         
+        # General payments tracking table (Stripe, Flutterwave, etc.)
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS payments (
+                payment_id TEXT PRIMARY KEY,
+                user_id INTEGER,
+                product_id TEXT,
+                tier TEXT,
+                amount_usd REAL,
+                payment_method TEXT,
+                payment_provider TEXT,
+                status TEXT DEFAULT 'pending',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                completed_at TIMESTAMP,
+                metadata TEXT,
+                FOREIGN KEY (user_id) REFERENCES users(user_id)
+            )
+        ''')
+        
         # Crypto payments tracking table
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS crypto_payments (

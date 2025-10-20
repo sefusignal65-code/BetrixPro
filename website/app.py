@@ -687,6 +687,69 @@ def crypto_webhook():
     
     return jsonify({"status": "ok"}), 200
 
+@app.route('/stripe-webhook', methods=['POST'])
+def stripe_webhook():
+    """Handle Stripe payment webhooks for payment confirmations"""
+    payload = request.get_data()
+    sig_header = request.headers.get('Stripe-Signature')
+    
+    try:
+        # Verify webhook signature
+        event = stripe.Webhook.construct_event(
+            payload, sig_header, os.getenv('STRIPE_WEBHOOK_SECRET', '')
+        )
+    except ValueError:
+        return jsonify({"error": "Invalid payload"}), 400
+    except stripe.error.SignatureVerificationError:
+        return jsonify({"error": "Invalid signature"}), 400
+    
+    # Handle the event
+    if event['type'] == 'checkout.session.completed':
+        session = event['data']['object']
+        
+        # Extract order details from metadata
+        user_id = session.get('metadata', {}).get('user_id')
+        product_id = session.get('metadata', {}).get('product_id')
+        tier = session.get('metadata', {}).get('tier')
+        amount = session.get('amount_total', 0) / 100  # Convert from cents
+        
+        # Save successful payment to database
+        payment_id = session.get('id')
+        db.execute("""
+            INSERT OR REPLACE INTO payments (
+                payment_id, user_id, product_id, tier, amount_usd,
+                payment_method, status, created_at, completed_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (payment_id, user_id, product_id, tier, amount, 
+              'stripe_card', 'completed', 
+              datetime.now().isoformat(), 
+              datetime.now().isoformat()))
+        
+        # Update user subscription if this was a tier upgrade
+        if tier and tier in ['premium', 'vvip']:
+            db.execute("""
+                UPDATE users SET tier = ?, tier_expires = datetime('now', '+30 days')
+                WHERE user_id = ?
+            """, (tier, user_id))
+        
+        print(f"✅ Payment confirmed: {payment_id} for user {user_id}")
+        
+        # TODO: Send notification to user via Telegram
+        # This would require async handling or a background task
+    
+    elif event['type'] == 'checkout.session.expired':
+        session = event['data']['object']
+        payment_id = session.get('id')
+        
+        db.execute("""
+            UPDATE payments SET status = 'expired'
+            WHERE payment_id = ?
+        """, (payment_id,))
+        
+        print(f"⏰ Payment expired: {payment_id}")
+    
+    return jsonify({"status": "success"}), 200
+
 @app.route('/telegram-webhook', methods=['POST'])
 def telegram_webhook():
     """Non-blocking webhook handler - queues updates for background processing"""
