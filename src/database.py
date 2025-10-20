@@ -125,6 +125,14 @@ class Database:
             )
         ''')
         
+        # Migration: Add country_code column if it doesn't exist
+        try:
+            cursor.execute("SELECT country_code FROM users LIMIT 1")
+        except sqlite3.OperationalError:
+            # Column doesn't exist, add it
+            cursor.execute("ALTER TABLE users ADD COLUMN country_code TEXT DEFAULT 'GLOBAL'")
+            print("✅ Added country_code column to users table")
+        
         conn.commit()
         conn.close()
     
