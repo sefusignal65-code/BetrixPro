@@ -298,7 +298,19 @@ Use /language to change language"""
     def run(self):
         print("🚀 BETRIX Bot is starting...")
         print(f"🤖 Bot running with persona support and AI integration")
-        self.app.run_polling(allowed_updates=Update.ALL_TYPES)
+        try:
+            self.app.run_polling(
+                allowed_updates=Update.ALL_TYPES,
+                drop_pending_updates=True,
+                close_loop=False
+            )
+        except Exception as e:
+            print(f"❌ Bot error: {e}")
+            print("⚠️  If you see 'Conflict' error, make sure:")
+            print("   1. Only one bot instance is running")
+            print("   2. Stop any other instances using the same token")
+            print("   3. Wait 30 seconds before restarting")
+            raise
 
 if __name__ == "__main__":
     bot = BetrixBot()
