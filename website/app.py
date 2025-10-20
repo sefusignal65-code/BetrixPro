@@ -1,4 +1,4 @@
-from flask import Flask, render_template, jsonify, request
+from flask import Flask, render_template, jsonify, request, redirect
 from flask_cors import CORS
 import sys
 import os
@@ -7,15 +7,19 @@ from queue import Queue
 from threading import Thread
 from telegram import Update
 from telegram.ext import Application
+import stripe
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.database import Database
 from src.sports_service import SportsDataService
-from src.config import BETTING_SITES, TELEGRAM_BOT_TOKEN
+from src.config import BETTING_SITES, TELEGRAM_BOT_TOKEN, VVIP_PRICING, STRIPE_SECRET_KEY
 from src.bot import BetrixBot
 from src.self_healing import self_healing_monitor
 from src.watchdog import system_watchdog
+
+# Configure Stripe
+stripe.api_key = STRIPE_SECRET_KEY
 
 app = Flask(__name__)
 CORS(app)
@@ -126,6 +130,84 @@ def watchdog_status():
         "success": True,
         "data": status
     })
+
+@app.route('/subscribe')
+def subscribe_page():
+    """Subscription payment page"""
+    tier = request.args.get('tier', 'premium')
+    user_id = request.args.get('user_id')
+    
+    if tier not in VVIP_PRICING or tier == 'basic':
+        return "Invalid subscription tier", 400
+    
+    tier_info = VVIP_PRICING[tier]
+    
+    html = f'''<!DOCTYPE html>
+    <html><head><title>Subscribe to {tier_info["name"]}</title>
+    <style>body{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);padding:20px;margin:0}}.container{{max-width:500px;margin:50px auto;background:white;padding:40px;border-radius:15px;box-shadow:0 10px 40px rgba(0,0,0,0.3)}}h1{{color:#333;margin-top:0}}.price{{font-size:48px;font-weight:bold;color:#667eea;margin:20px 0}}.subscribe-btn{{width:100%;padding:15px;background:#667eea;color:white;border:none;border-radius:8px;font-size:18px;font-weight:bold;cursor:pointer;margin-top:20px}}</style></head>
+    <body><div class="container"><h1>💎 {tier_info["name"]}</h1><div class="price">${tier_info["price"]}/month</div>
+    <form action="/create-checkout-session" method="POST"><input type="hidden" name="tier" value="{tier}"><input type="hidden" name="user_id" value="{user_id}">
+    <button type="submit" class="subscribe-btn">💳 Subscribe Now with Stripe</button></form>
+    <p style="text-align:center;color:#666;margin-top:20px">✨ Secure payment · 🔄 Cancel anytime</p></div></body></html>'''
+    return html
+
+@app.route('/create-checkout-session', methods=['POST'])
+def create_checkout_session():
+    """Create Stripe checkout session"""
+    tier = request.form.get('tier')
+    user_id = request.form.get('user_id')
+    
+    if not STRIPE_SECRET_KEY:
+        return "Stripe not configured. Contact support to set up payments.", 503
+    
+    if tier not in VVIP_PRICING or tier == 'basic':
+        return "Invalid tier", 400
+    
+    tier_info = VVIP_PRICING[tier]
+    domain = os.getenv('REPLIT_DEV_DOMAIN', 'localhost:5000')
+    
+    try:
+        checkout_session = stripe.checkout.Session.create(
+            payment_method_types=['card'],
+            line_items=[{
+                'price_data': {
+                    'currency': 'usd',
+                    'unit_amount': int(tier_info['price'] * 100),
+                    'product_data': {
+                        'name': f'BETRIX {tier_info["name"]}',
+                        'description': f'Monthly subscription',
+                    },
+                    'recurring': {'interval': 'month'},
+                },
+                'quantity': 1,
+            }],
+            mode='subscription',
+            success_url=f'https://{domain}/payment-success?tier={tier}&user_id={user_id}',
+            cancel_url=f'https://{domain}/payment-cancel',
+            metadata={'tier': tier, 'user_id': user_id}
+        )
+        return redirect(checkout_session.url, code=303)
+    except Exception as e:
+        return f"Payment error: {str(e)}", 500
+
+@app.route('/payment-success')
+def payment_success():
+    """Payment success page"""
+    tier = request.args.get('tier')
+    user_id = request.args.get('user_id')
+    
+    if user_id and tier:
+        try:
+            db.update_user_settings(int(user_id), tier=tier)
+        except Exception as e:
+            print(f"Error upgrading user: {e}")
+    
+    tier_name = VVIP_PRICING.get(tier, {}).get('name', 'Premium')
+    return f'<html><body style="font-family:sans-serif;text-align:center;padding:50px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);"><div style="background:white;padding:50px;border-radius:15px;max-width:500px;margin:auto;"><div style="font-size:80px">🎉</div><h1>Welcome to {tier_name}!</h1><p>Your subscription is active. Return to the bot and type /settings to see your new tier.</p></div></body></html>'
+
+@app.route('/payment-cancel')
+def payment_cancel():
+    return '<html><body style="font-family:sans-serif;text-align:center;padding:50px;"><h1>Payment Cancelled</h1><p>No charges were made. Return to the bot and use /subscribe to try again.</p></body></html>'
 
 @app.route('/telegram-webhook', methods=['POST'])
 def telegram_webhook():

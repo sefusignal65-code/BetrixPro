@@ -77,10 +77,49 @@ DEFAULT_LANGUAGE = "en"
 
 AFFILIATE_COMMISSION_RATE = 0.15
 VVIP_PRICING = {
-    "basic": 0,
-    "premium": 29.99,
-    "vvip": 99.99
+    "basic": {
+        "price": 0,
+        "name": "Basic (Free)",
+        "features": [
+            "✅ Live match updates",
+            "✅ AI betting tips (5/day)",
+            "✅ Basic match analysis",
+            "✅ Jokes & memes",
+            "✅ Affiliate earnings"
+        ]
+    },
+    "premium": {
+        "price": 29.99,
+        "name": "Premium",
+        "stripe_price_id": "price_premium",  # Replace with actual Stripe Price ID
+        "features": [
+            "✅ Everything in Basic",
+            "✅ Unlimited AI tips",
+            "✅ Advanced match analysis",
+            "✅ Priority support",
+            "✅ Exclusive betting strategies",
+            "✅ 20% bonus on affiliate earnings"
+        ]
+    },
+    "vvip": {
+        "price": 99.99,
+        "name": "VVIP Elite",
+        "stripe_price_id": "price_vvip",  # Replace with actual Stripe Price ID
+        "features": [
+            "✅ Everything in Premium",
+            "✅ Personal betting consultant",
+            "✅ Custom AI strategies",
+            "✅ VIP Telegram group access",
+            "✅ Early access to new features",
+            "✅ 50% bonus on affiliate earnings",
+            "✅ Monthly expert webinars",
+            "✅ Priority bet placement alerts"
+        ]
+    }
 }
+
+# Stripe configuration
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
 
 BETTING_SITES = {
     "bet365": {

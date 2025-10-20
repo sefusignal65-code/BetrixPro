@@ -1,7 +1,7 @@
 import asyncio
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, ContextTypes, filters
-from src.config import TELEGRAM_BOT_TOKEN, PERSONAS, SUPPORTED_LANGUAGES, AFFILIATE_COMMISSION_RATE, ADMIN_IDS, ADMIN_USERNAME
+from src.config import TELEGRAM_BOT_TOKEN, PERSONAS, SUPPORTED_LANGUAGES, AFFILIATE_COMMISSION_RATE, ADMIN_IDS, ADMIN_USERNAME, VVIP_PRICING
 from src.database import Database
 from src.ai_service import AIService
 from src.sports_service import SportsDataService
@@ -34,6 +34,8 @@ class BetrixBot:
         self.app.add_handler(CommandHandler("funfact", self.funfact_command))
         self.app.add_handler(CommandHandler("motivate", self.motivate_command))
         self.app.add_handler(CommandHandler("roast", self.roast_command))
+        self.app.add_handler(CommandHandler("subscribe", self.subscribe_command))
+        self.app.add_handler(CommandHandler("upgrade", self.upgrade_command))
         
         self.app.add_handler(CommandHandler("admin_dashboard", self.admin_dashboard_command))
         self.app.add_handler(CommandHandler("admin_earnings", self.admin_earnings_command))
@@ -379,6 +381,89 @@ Use /language to change language"""
         roast = self.ai.roast_user_bet(bet_description, language=user_data['language'])
         
         await update.message.reply_text(f"🔥 ROAST TIME 🔥\n\n{roast}")
+    
+    async def subscribe_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Show subscription tiers and benefits"""
+        user = update.effective_user
+        user_data = self.db.get_user(user.id) or {'tier': 'basic'}
+        
+        current_tier = user_data.get('tier', 'basic')
+        
+        response = "💎 BETRIX SUBSCRIPTION TIERS 💎\n\n"
+        response += f"📍 Your Current Plan: {VVIP_PRICING[current_tier]['name']}\n\n"
+        
+        for tier_id, tier_info in VVIP_PRICING.items():
+            price = tier_info['price']
+            emoji = "🆓" if tier_id == "basic" else ("⭐" if tier_id == "premium" else "👑")
+            
+            response += f"{emoji} {tier_info['name']}"
+            if price > 0:
+                response += f" - ${price:.2f}/month"
+            response += "\n"
+            
+            for feature in tier_info['features']:
+                response += f"{feature}\n"
+            
+            response += "\n"
+        
+        if current_tier == "basic":
+            response += "🚀 Ready to upgrade? Use /upgrade to unlock premium features!"
+        elif current_tier == "premium":
+            response += "👑 Want the ultimate experience? Use /upgrade vvip for VVIP Elite!"
+        else:
+            response += "👑 You're already on the highest tier! Thank you for your support!"
+        
+        await update.message.reply_text(response)
+    
+    async def upgrade_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle subscription upgrades"""
+        user = update.effective_user
+        user_data = self.db.get_user(user.id) or {'tier': 'basic'}
+        current_tier = user_data.get('tier', 'basic')
+        
+        # Determine target tier
+        target_tier = "premium"
+        if context.args and len(context.args) > 0:
+            arg_tier = context.args[0].lower()
+            if arg_tier in ["vvip", "elite"]:
+                target_tier = "vvip"
+        elif current_tier == "premium":
+            target_tier = "vvip"
+        
+        # Check if already at this tier
+        if current_tier == target_tier:
+            await update.message.reply_text(f"You're already subscribed to {VVIP_PRICING[target_tier]['name']}! 🎉")
+            return
+        
+        # Check if downgrade attempt
+        tier_order = {"basic": 0, "premium": 1, "vvip": 2}
+        if tier_order[current_tier] > tier_order[target_tier]:
+            await update.message.reply_text("To downgrade your subscription, please contact support.")
+            return
+        
+        tier_info = VVIP_PRICING[target_tier]
+        price = tier_info['price']
+        
+        # Generate payment link (using website domain)
+        import os
+        domain = os.getenv('REPLIT_DEV_DOMAIN', 'your-bot.replit.app')
+        payment_url = f"https://{domain}/subscribe?tier={target_tier}&user_id={user.id}"
+        
+        response = f"💳 UPGRADE TO {tier_info['name'].upper()}\n\n"
+        response += f"💰 Price: ${price:.2f}/month\n\n"
+        response += "🎁 You'll get:\n"
+        for feature in tier_info['features']:
+            response += f"{feature}\n"
+        
+        response += f"\n🔗 Click here to subscribe:\n{payment_url}\n\n"
+        response += "✨ Payment is secure and processed by Stripe\n"
+        response += "🔄 Cancel anytime, no questions asked!"
+        
+        keyboard = InlineKeyboardMarkup([
+            [InlineKeyboardButton(f"💳 Subscribe to {tier_info['name']}", url=payment_url)]
+        ])
+        
+        await update.message.reply_text(response, reply_markup=keyboard)
     
     async def admin_dashboard_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user = update.effective_user
