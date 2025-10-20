@@ -8,6 +8,17 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 **Last Updated**: October 20, 2025
 
 ## Recent Changes
+- **2025-10-20 AFTERNOON**: BETRIX Marketplace Launch 🏪
+  - **Complete e-commerce store** with inline keyboard navigation
+  - **7 premium products** including VIP tips, analysis packs, AI models, strategy guides
+  - **Product categories**: Tips, Analysis, Subscriptions, Education, Premium Tools
+  - **Integrated checkout** with all 20+ payment methods (fiat + crypto)
+  - **Shopping cart system** with order history tracking
+  - **Smart payment routing** based on user country
+  - **Instant delivery** for digital products
+  - **New commands**: `/store`, `/shop` to access marketplace
+  - **Pricing**: $9.99 - $99.99 with instant access to premium content
+
 - **2025-10-20 MIDNIGHT**: Cryptocurrency Payment Integration
   - **NOWPayments integration** for Bitcoin, Ethereum, USDT, USDC, BNB
   - **300+ cryptocurrencies supported** with 0.5% fees (lowest in industry)
@@ -102,6 +113,7 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 ### User Commands
 - `/start` - Welcome and initialization
 - `/help` - Command list
+- `/store` or `/shop` - **NEW!** Browse premium marketplace
 - `/live` - Live matches (with country-specific bookmakers)
 - `/upcoming` - Upcoming games (with country-specific bookmakers)
 - `/tips` - AI betting tips (with country-specific bookmakers)
