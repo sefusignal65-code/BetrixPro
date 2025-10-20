@@ -336,6 +336,11 @@ Use /language to change language"""
         elif query.data == "cancel_payout":
             await query.edit_message_text("❌ Payout cancelled.")
             await query.answer("Payout cancelled")
+        
+        # Crypto payment confirmation
+        elif query.data.startswith("confirm_crypto_"):
+            payment_id = query.data.replace("confirm_crypto_", "")
+            await self.handle_crypto_payment_confirmation(update, context, payment_id)
     
     def is_admin(self, user):
         if ADMIN_IDS and user.id in ADMIN_IDS:
@@ -1012,6 +1017,68 @@ Use /language to change language"""
         """Handle /store command to open marketplace"""
         await self.store.show_store_menu(update, context)
     
+    async def handle_crypto_payment_confirmation(self, update: Update, context: ContextTypes.DEFAULT_TYPE, payment_id: str):
+        """Handle user confirmation of crypto payment"""
+        query = update.callback_query
+        user = update.effective_user
+        
+        # Get payment details
+        payment = self.db.get_crypto_payment(payment_id)
+        
+        if not payment:
+            await query.answer("❌ Payment not found", show_alert=True)
+            return
+        
+        # Verify this is the correct user
+        if payment['user_id'] != user.id:
+            await query.answer("❌ Unauthorized", show_alert=True)
+            return
+        
+        # Check if already confirmed
+        if payment['status'] == 'confirmed':
+            await query.answer("✅ Payment already confirmed!", show_alert=True)
+            return
+        
+        # Update status to awaiting_confirmation
+        self.db.update_crypto_payment_status(payment_id, 'awaiting_confirmation')
+        
+        message = f"""✅ **Payment Confirmation Received!**
+
+📋 **Order Details:**
+• Payment ID: `{payment_id}`
+• Product: {self.store.get_product_by_id(payment['product_id'])['name']}
+• Amount: {payment['amount_crypto']} {payment['crypto_currency']}
+• Network: {payment['network']}
+
+⏳ **Status:** Awaiting blockchain confirmation
+
+🔍 **What happens next:**
+1. We're monitoring the blockchain for your transaction
+2. Confirmations typically take 5-30 minutes
+3. You'll receive automatic notification when confirmed
+4. Your product will be delivered instantly after confirmation
+
+💬 **Need help?**
+If you have any issues or questions, contact our support team with your Payment ID.
+
+📊 **Check your transaction:**
+You can view your transaction status in your wallet using the transaction hash you received.
+"""
+        
+        keyboard = [
+            [InlineKeyboardButton("📦 View My Orders", callback_data="store_orders")],
+            [InlineKeyboardButton("🏪 Back to Store", callback_data="store_menu")],
+            [InlineKeyboardButton("📞 Support", url="https://t.me/BETRIX_Support")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await query.edit_message_text(
+            text=message,
+            reply_markup=reply_markup,
+            parse_mode='Markdown'
+        )
+        await query.answer("✅ Payment confirmation received!", show_alert=False)
+    
     async def handle_store_payment(self, update: Update, context: ContextTypes.DEFAULT_TYPE, product_id: str, payment_method: str):
         """Handle store product purchase with selected payment method"""
         query = update.callback_query
@@ -1026,15 +1093,81 @@ Use /language to change language"""
         user_data = self.db.get_user(user.id) or {'country_code': 'US'}
         country_code = user_data.get('country_code', 'US')
         
-        # Map payment method to provider and create payment URL
+        # Handle crypto payments directly with unique payment instructions
+        if payment_method in ['btc', 'eth', 'usdt', 'usdc', 'bnb']:
+            crypto_method = f"crypto_{payment_method}"
+            
+            # Create direct crypto payment with user's payout addresses
+            payment_result = self.payment.create_direct_crypto_payment(
+                user_id=user.id,
+                amount_usd=product['price'],
+                crypto_currency=crypto_method,
+                tier_or_product=product_id
+            )
+            
+            if 'error' in payment_result:
+                await query.edit_message_text(f"❌ Payment Error: {payment_result['error']}")
+                return
+            
+            # Save payment to database
+            self.db.save_crypto_payment(
+                payment_id=payment_result['payment_id'],
+                user_id=user.id,
+                product_id=product_id,
+                amount_usd=payment_result['amount_usd'],
+                amount_crypto=payment_result['amount_crypto'],
+                crypto_currency=payment_result['crypto_currency'],
+                network=payment_result['network'],
+                payout_address=payment_result['payout_address']
+            )
+            
+            # Show payment instructions with unique reference
+            message = f"""🛒 **CHECKOUT - {product['name']}**
+
+💰 **Total:** ${payment_result['amount_usd']:.2f} USD
+💱 **Pay Amount:** {payment_result['amount_crypto']} {payment_result['crypto_currency']}
+🌐 **Network:** {payment_result['network']}
+
+{payment_result['instructions']}
+
+📝 **Transaction Details:**
+• Order ID: `{payment_result['payment_id']}`
+• Product: {product['name']}
+• Payment Status: Waiting for confirmation
+
+💡 **How to Pay:**
+1. Open your crypto wallet
+2. Send **exactly** {payment_result['amount_crypto']} {payment_result['crypto_currency']}
+3. Use the address above
+4. Wait for blockchain confirmation (5-30 min)
+5. Your product will be delivered automatically!
+
+⚠️ **Important Notes:**
+• Send from personal wallet, NOT from exchanges
+• Double-check the network ({payment_result['network']})
+• Save your transaction hash for records
+• Contact support if you need help: @BETRIX_Support
+"""
+            
+            keyboard = [
+                [InlineKeyboardButton("✅ I've Sent Payment", callback_data=f"confirm_crypto_{payment_result['payment_id']}")],
+                [InlineKeyboardButton("❓ Payment Help", url="https://t.me/BETRIX_Support")],
+                [InlineKeyboardButton("⬅️ Back to Store", callback_data="store_menu")]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            
+            await query.edit_message_text(
+                text=message,
+                reply_markup=reply_markup,
+                parse_mode='Markdown'
+            )
+            return
+        
+        # For non-crypto payments, generate external payment URLs
         domain = os.getenv('REPLIT_DEV_DOMAIN', 'localhost:5000')
         
-        # Generate payment URL based on method
         if payment_method in ['card']:
             payment_url = f"https://{domain}/payment-stripe?tier=product&user_id={user.id}&method=stripe_card&country={country_code}&product_id={product_id}&amount={product['price']}"
-        elif payment_method in ['btc', 'eth', 'usdt', 'usdc', 'bnb']:
-            crypto_method = f"crypto_{payment_method}"
-            payment_url = f"https://{domain}/payment-crypto?tier=product&user_id={user.id}&method={crypto_method}&product_id={product_id}&amount={product['price']}"
         elif payment_method == 'momo':
             payment_url = f"https://{domain}/payment-flutterwave?tier=product&user_id={user.id}&method=flutterwave_mobile_money&country={country_code}&product_id={product_id}&amount={product['price']}"
         elif payment_method == 'pix':

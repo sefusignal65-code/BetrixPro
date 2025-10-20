@@ -125,6 +125,25 @@ class Database:
             )
         ''')
         
+        # Crypto payments tracking table
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS crypto_payments (
+                payment_id TEXT PRIMARY KEY,
+                user_id INTEGER,
+                product_id TEXT,
+                amount_usd REAL,
+                amount_crypto REAL,
+                crypto_currency TEXT,
+                network TEXT,
+                payout_address TEXT,
+                status TEXT DEFAULT 'pending',
+                transaction_hash TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                confirmed_at TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(user_id)
+            )
+        ''')
+        
         # Migration: Add country_code column if it doesn't exist
         try:
             cursor.execute("SELECT country_code FROM users LIMIT 1")
@@ -132,6 +151,71 @@ class Database:
             # Column doesn't exist, add it
             cursor.execute("ALTER TABLE users ADD COLUMN country_code TEXT DEFAULT 'GLOBAL'")
             print("✅ Added country_code column to users table")
+        
+        conn.commit()
+        conn.close()
+    
+    def save_crypto_payment(self, payment_id: str, user_id: int, product_id: str, 
+                           amount_usd: float, amount_crypto: float, crypto_currency: str,
+                           network: str, payout_address: str):
+        """Save crypto payment to database"""
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            INSERT INTO crypto_payments 
+            (payment_id, user_id, product_id, amount_usd, amount_crypto, 
+             crypto_currency, network, payout_address, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+        ''', (payment_id, user_id, product_id, amount_usd, amount_crypto, 
+              crypto_currency, network, payout_address))
+        
+        conn.commit()
+        conn.close()
+    
+    def get_crypto_payment(self, payment_id: str) -> Optional[Dict]:
+        """Get crypto payment details"""
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('SELECT * FROM crypto_payments WHERE payment_id = ?', (payment_id,))
+        row = cursor.fetchone()
+        conn.close()
+        
+        if row:
+            return {
+                'payment_id': row[0],
+                'user_id': row[1],
+                'product_id': row[2],
+                'amount_usd': row[3],
+                'amount_crypto': row[4],
+                'crypto_currency': row[5],
+                'network': row[6],
+                'payout_address': row[7],
+                'status': row[8],
+                'transaction_hash': row[9],
+                'created_at': row[10],
+                'confirmed_at': row[11]
+            }
+        return None
+    
+    def update_crypto_payment_status(self, payment_id: str, status: str, transaction_hash: str = None):
+        """Update crypto payment status"""
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        
+        if transaction_hash:
+            cursor.execute('''
+                UPDATE crypto_payments 
+                SET status = ?, transaction_hash = ?, confirmed_at = CURRENT_TIMESTAMP
+                WHERE payment_id = ?
+            ''', (status, transaction_hash, payment_id))
+        else:
+            cursor.execute('''
+                UPDATE crypto_payments 
+                SET status = ?
+                WHERE payment_id = ?
+            ''', (status, payment_id))
         
         conn.commit()
         conn.close()

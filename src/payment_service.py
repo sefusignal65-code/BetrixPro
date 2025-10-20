@@ -12,6 +12,10 @@ class PaymentService:
         self.nowpayments_api_key = os.getenv("NOWPAYMENTS_API_KEY", "")
         self.nowpayments_ipn_secret = os.getenv("NOWPAYMENTS_IPN_SECRET", "")
         
+        # Load payout addresses
+        self.crypto_payout_address = os.getenv("CRYPTO_PAYOUT_ADDRESS", "")
+        self.btc_payout_address = os.getenv("BTC_PAYOUT_ADDRESS", "")
+        
     def get_available_methods(self, country_code):
         """Get available payment methods for a user's country"""
         methods = []
@@ -286,10 +290,80 @@ class PaymentService:
         }
         return round(usd_amount * rates.get(target_currency, 1), 2)
     
+    def create_direct_crypto_payment(self, user_id, amount_usd, crypto_currency, tier_or_product):
+        """Create direct crypto payment with user's payout address"""
+        
+        # Map payment method ID to crypto currency and address
+        crypto_map = {
+            'crypto_btc': {'code': 'BTC', 'network': 'Bitcoin', 'decimals': 8},
+            'crypto_eth': {'code': 'ETH', 'network': 'Ethereum', 'decimals': 4},
+            'crypto_usdt': {'code': 'USDT', 'network': 'ERC-20', 'decimals': 2},
+            'crypto_usdc': {'code': 'USDC', 'network': 'ERC-20', 'decimals': 2},
+            'crypto_bnb': {'code': 'BNB', 'network': 'BSC', 'decimals': 4}
+        }
+        
+        crypto_info = crypto_map.get(crypto_currency, crypto_map['crypto_btc'])
+        
+        # Determine which address to use
+        if crypto_currency == 'crypto_btc':
+            payout_address = self.btc_payout_address
+        else:
+            # ETH, USDT, USDC, BNB all use ERC-20/ETH address
+            payout_address = self.crypto_payout_address
+        
+        if not payout_address:
+            return {'error': f'No payout address configured for {crypto_info["code"]}'}
+        
+        # Create unique payment reference
+        payment_id = f"BETRIX-{user_id}-{uuid.uuid4().hex[:8].upper()}"
+        
+        # Calculate crypto amount (simplified - in production use real exchange rates)
+        crypto_rates = {
+            'BTC': 60000,
+            'ETH': 3000,
+            'USDT': 1,
+            'USDC': 1,
+            'BNB': 400
+        }
+        
+        crypto_amount = round(amount_usd / crypto_rates.get(crypto_info['code'], 1), crypto_info['decimals'])
+        
+        return {
+            'success': True,
+            'payment_id': payment_id,
+            'crypto_currency': crypto_info['code'],
+            'network': crypto_info['network'],
+            'amount_usd': amount_usd,
+            'amount_crypto': crypto_amount,
+            'payout_address': payout_address,
+            'payment_reference': payment_id,
+            'instructions': self._get_payment_instructions(crypto_info['code'], crypto_amount, payout_address, payment_id)
+        }
+    
+    def _get_payment_instructions(self, crypto_code, amount, address, reference):
+        """Generate payment instructions for user"""
+        return f"""
+**Payment Instructions:**
+
+1️⃣ **Send exactly** `{amount} {crypto_code}` to:
+`{address}`
+
+2️⃣ **Payment Reference:** `{reference}`
+
+3️⃣ **After sending**, click the confirmation button below
+
+⚠️ **Important:**
+• Send ONLY {crypto_code} to this address
+• Do NOT send from exchanges (use personal wallet)
+• Transaction may take 5-30 minutes to confirm
+• Keep your transaction hash for records
+        """
+    
     def create_nowpayments_payment(self, user_id, amount_usd, crypto_currency, tier):
-        """Create NOWPayments crypto payment"""
+        """Create NOWPayments crypto payment (alternative method with invoice)"""
         if not self.nowpayments_api_key:
-            return {'error': 'NOWPayments not configured'}
+            # Fallback to direct payment
+            return self.create_direct_crypto_payment(user_id, amount_usd, crypto_currency, tier)
         
         # Map payment method ID to crypto currency code
         crypto_map = {

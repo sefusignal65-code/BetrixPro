@@ -25,7 +25,8 @@ The system includes a **Flask-based website** providing a live odds dashboard an
 - **Gamification:** Live leaderboards, achievement system (8 badges, 9 XP tiers), live bet tracking, AI transparency dashboard, user profiles, and a points/rewards system.
 - **BETRIX Marketplace:** E-commerce store with 7 premium products, shopping cart, integrated checkout supporting 20+ payment methods, and instant digital product delivery.
 - **Affiliate System:** Integration with **70+ global bookmakers** (major brands + smaller regional companies), country-specific recommendations, commission optimization (24-40%), and detailed bookmaker information (bonuses, features, payment methods).
-- **Payment Integration:** Support for 20+ payment methods including local fiat options (M-Pesa, MTN Mobile Money, PIX, Alipay, WeChat Pay, UPI, OXXO) and 300+ cryptocurrencies via NOWPayments.
+- **Payment Integration:** Support for 20+ payment methods including local fiat options (M-Pesa, MTN Mobile Money, PIX, Alipay, WeChat Pay, UPI, OXXO) and 300+ cryptocurrencies. **Direct crypto payments** with unique payment references for each transaction, funds sent directly to configured wallet addresses (BTC: `bc1qt9...`, ETH/ERC-20: `0x8486...`).
+- **Crypto Payment System:** Each user receives unique payment instructions with individual Payment IDs, exact crypto amounts, and network details. All payments tracked in database with status monitoring (pending → awaiting_confirmation → confirmed).
 - **Real-time Data:** Live sports data and odds from The Odds API.
 - **Multi-language Support:** English, Spanish, Portuguese, French.
 - **Admin Panel:** Comprehensive tools for monitoring system status, earnings, and processing payouts.
@@ -36,8 +37,16 @@ The system includes a **Flask-based website** providing a live odds dashboard an
 - **The Odds API:** For real-time worldwide sports data (30+ sports, 50+ bookmakers).
 - **Stripe:** Payment gateway for global cards, Brazil PIX, China (Alipay, WeChat Pay), India UPI, and Mexico OXXO.
 - **Flutterwave:** Payment gateway for African mobile money (M-Pesa, MTN Mobile Money, Airtel Money) and other local African payments.
-- **NOWPayments:** Cryptocurrency payment gateway (Bitcoin, Ethereum, USDT, USDC, BNB, 300+ others).
-- **API-Sports:** For live sports data (with a mock fallback).
-- **SQLIte3:** Database for user and affiliate data.
+- **Direct Crypto Payments:** BTC and ETH/ERC-20 payments sent directly to owner's wallets (configured via `CRYPTO_PAYOUT_ADDRESS` and `BTC_PAYOUT_ADDRESS` environment secrets).
+- **SQLIte3:** Database for user data, affiliate tracking, and crypto payment records.
 - **Flask:** Python web framework for the website and API.
 - **APScheduler:** For background task scheduling.
+
+### Recent Changes (October 20, 2025)
+- **Integrated Secure Crypto Payout System:** Configured two payout wallet addresses as environment secrets:
+  - `CRYPTO_PAYOUT_ADDRESS`: For ETH, USDT (ERC-20), USDC (ERC-20), BNB payments
+  - `BTC_PAYOUT_ADDRESS`: For Bitcoin payments
+- **Individual Payment Links:** Each crypto transaction generates unique Payment ID (format: `BETRIX-{user_id}-{random}`) with specific instructions including exact amount, network, and recipient address.
+- **Payment Tracking Database:** Added `crypto_payments` table tracking all transactions with fields: payment_id, user_id, product_id, amounts (USD & crypto), network, payout_address, status, transaction_hash, timestamps.
+- **Enhanced User Experience:** Users receive detailed payment instructions in Telegram with step-by-step guides, confirmation buttons, and support links. Payment status updates from pending → awaiting_confirmation → confirmed.
+- **Database Methods:** Created `save_crypto_payment()`, `get_crypto_payment()`, and `update_crypto_payment_status()` for complete payment lifecycle management.
