@@ -44,7 +44,31 @@ The system includes a **Flask-based website** providing a live odds dashboard an
 
 ### Recent Changes (October 20, 2025)
 
-**Major UX Enhancement - Streamlined Navigation (Latest):**
+**Viral Marketing System - Rapid Growth Engine (Latest):**
+- **Comprehensive Viral System:** Built complete viral marketing infrastructure enabling exponential bot growth through referrals, challenges, and social sharing.
+- **Tiered Referral Rewards:** 7-tier bonus system ($5 → $1,200) rewarding users for 1, 3, 5, 10, 25, 50, and 100+ referrals plus 30% lifetime commissions on all referral purchases.
+- **Viral Challenges:** Competition system with time-limited challenges ($30-$500 rewards), leaderboards, and automatic participant tracking. 3 active challenges launched.
+- **Social Sharing Tools:** 
+  - `/share` - Pre-formatted share messages with unique tracking links
+  - `/invite` - Multi-campaign invite links (main, challenge, social)
+  - Inline sharing via Telegram's switch_inline_query for instant forwarding
+- **Viral Commands:**
+  - `/share` - Share bot with tiered bonus breakdown and quick share buttons
+  - `/invite` - Detailed referral stats, multiple invite links, pro tips
+  - `/challenge` - View/join active viral challenges with rewards and leaderboards
+  - `/mystats` - Comprehensive viral analytics (personal + platform metrics)
+  - `/winners` - Success stories and social proof for credibility
+- **Success Story System:** Automated tracking and display of user wins for social proof, featured in `/winners` command.
+- **Viral Metrics Tracking:** Complete database tracking of shares, conversions, challenge participation, viral coefficient, and growth rates.
+- **Share Templates:** 4 pre-made viral templates (referral invite, win story, achievement share, challenge promotion) optimized for social platforms.
+- **Automated Growth Features:**
+  - Unique tracking links per campaign
+  - Real-time referral stats and tier progress
+  - Challenge leaderboards and rankings
+  - Platform-wide viral metrics (7-day rolling)
+  - Share tracking across all channels
+
+**Major UX Enhancement - Streamlined Navigation:**
 - **Enhanced /start Command:** Rich welcome message with 6 quick-access buttons (Live Matches, Get Tips, Store, Bookmakers, Leaderboard, My Profile) for instant navigation from first interaction.
 - **New /menu Command:** Central navigation hub with comprehensive button layout for all major features (12 buttons organized by category), displays user tier, provides one-click access to all bot capabilities.
 - **Improved /help Command:** Complete command reference with categorized sections (Betting, Gamification, Bookmakers, Store, Settings, Fun, Support) plus quick action buttons for frequently used features.

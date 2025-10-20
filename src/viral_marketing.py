@@ -81,7 +81,7 @@ class ViralMarketingService:
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS viral_metrics (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                metric_date TEXT,
+                metric_date TEXT UNIQUE NOT NULL,
                 new_users INTEGER DEFAULT 0,
                 viral_signups INTEGER DEFAULT 0,
                 total_shares INTEGER DEFAULT 0,
