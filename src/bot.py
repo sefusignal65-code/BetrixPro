@@ -1,3 +1,4 @@
+import os
 import asyncio
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, ContextTypes, filters
@@ -7,6 +8,7 @@ from src.ai_service import AIService
 from src.sports_service import SportsDataService
 from src.admin_service import AdminService
 from src.payment_service import PaymentService
+from src.store import BetrixStore
 from src.translations import get_text
 
 class BetrixBot:
@@ -16,6 +18,7 @@ class BetrixBot:
         self.sports = SportsDataService()
         self.admin = AdminService(self.db)
         self.payment = PaymentService()
+        self.store = BetrixStore(self.db)
         self.app = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
         
         self.app.add_handler(CommandHandler("start", self.start_command))
@@ -38,6 +41,8 @@ class BetrixBot:
         self.app.add_handler(CommandHandler("roast", self.roast_command))
         self.app.add_handler(CommandHandler("subscribe", self.subscribe_command))
         self.app.add_handler(CommandHandler("upgrade", self.upgrade_command))
+        self.app.add_handler(CommandHandler("store", self.store_command))
+        self.app.add_handler(CommandHandler("shop", self.store_command))
         
         self.app.add_handler(CommandHandler("admin_dashboard", self.admin_dashboard_command))
         self.app.add_handler(CommandHandler("admin_earnings", self.admin_earnings_command))
@@ -251,6 +256,29 @@ Use /language to change language"""
                 await query.edit_message_text(success_text)
             else:
                 await query.answer("Access denied.", show_alert=True)
+        
+        # Store callbacks
+        elif query.data == "store_menu":
+            await self.store.show_store_menu(update, context)
+        elif query.data.startswith("store_cat_"):
+            category = query.data.replace("store_cat_", "")
+            await self.store.show_category(update, context, category)
+        elif query.data.startswith("store_product_"):
+            product_id = query.data.replace("store_product_", "")
+            await self.store.show_product(update, context, product_id)
+        elif query.data.startswith("store_buy_"):
+            product_id = query.data.replace("store_buy_", "")
+            await self.store.initiate_purchase(update, context, product_id)
+        elif query.data == "store_orders":
+            await self.store.show_orders(update, context)
+        elif query.data == "store_close":
+            await query.delete_message()
+        elif query.data.startswith("store_pay_"):
+            # Format: store_pay_{product_id}_{payment_method}
+            parts = query.data.replace("store_pay_", "").split("_", 1)
+            if len(parts) == 2:
+                product_id, payment_method = parts
+                await self.handle_store_payment(update, context, product_id, payment_method)
         
         elif query.data == "cancel_payout":
             await query.edit_message_text("❌ Payout cancelled.")
@@ -638,6 +666,66 @@ Use /language to change language"""
         status_lines.append("└─ /admin_status - This status (refresh)")
         
         return "\n".join(status_lines)
+    
+    async def store_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle /store command to open marketplace"""
+        await self.store.show_store_menu(update, context)
+    
+    async def handle_store_payment(self, update: Update, context: ContextTypes.DEFAULT_TYPE, product_id: str, payment_method: str):
+        """Handle store product purchase with selected payment method"""
+        query = update.callback_query
+        user = update.effective_user
+        
+        product = self.store.get_product_by_id(product_id)
+        if not product:
+            await query.edit_message_text("❌ Product not found.")
+            return
+        
+        # Get user data
+        user_data = self.db.get_user(user.id) or {'country_code': 'US'}
+        country_code = user_data.get('country_code', 'US')
+        
+        # Map payment method to provider and create payment URL
+        domain = os.getenv('REPLIT_DEV_DOMAIN', 'localhost:5000')
+        
+        # Generate payment URL based on method
+        if payment_method in ['card']:
+            payment_url = f"https://{domain}/payment-stripe?tier=product&user_id={user.id}&method=stripe_card&country={country_code}&product_id={product_id}&amount={product['price']}"
+        elif payment_method in ['btc', 'eth', 'usdt', 'usdc', 'bnb']:
+            crypto_method = f"crypto_{payment_method}"
+            payment_url = f"https://{domain}/payment-crypto?tier=product&user_id={user.id}&method={crypto_method}&product_id={product_id}&amount={product['price']}"
+        elif payment_method == 'momo':
+            payment_url = f"https://{domain}/payment-flutterwave?tier=product&user_id={user.id}&method=flutterwave_mobile_money&country={country_code}&product_id={product_id}&amount={product['price']}"
+        elif payment_method == 'pix':
+            payment_url = f"https://{domain}/payment-stripe?tier=product&user_id={user.id}&method=stripe_pix&country=BR&product_id={product_id}&amount={product['price']}"
+        elif payment_method == 'oxxo':
+            payment_url = f"https://{domain}/payment-stripe?tier=product&user_id={user.id}&method=stripe_oxxo&country=MX&product_id={product_id}&amount={product['price']}"
+        elif payment_method == 'upi':
+            payment_url = f"https://{domain}/payment-stripe?tier=product&user_id={user.id}&method=stripe_upi&country=IN&product_id={product_id}&amount={product['price']}"
+        elif payment_method == 'alipay':
+            payment_url = f"https://{domain}/payment-stripe?tier=product&user_id={user.id}&method=stripe_alipay&country=CN&product_id={product_id}&amount={product['price']}"
+        else:
+            payment_url = f"https://{domain}/payment-stripe?tier=product&user_id={user.id}&method=stripe_card&country={country_code}&product_id={product_id}&amount={product['price']}"
+        
+        message = f"""✅ **Payment Link Generated!**
+
+**Product:** {product['name']}
+💰 **Amount:** ${product['price']:.2f}
+
+Click the button below to complete your purchase:
+"""
+        
+        keyboard = [
+            [InlineKeyboardButton(f"💳 Pay ${product['price']:.2f}", url=payment_url)],
+            [InlineKeyboardButton("⬅️ Back to Store", callback_data="store_menu")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await query.edit_message_text(
+            text=message,
+            reply_markup=reply_markup,
+            parse_mode='Markdown'
+        )
     
     async def handle_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user = update.effective_user
