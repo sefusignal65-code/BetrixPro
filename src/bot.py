@@ -412,21 +412,28 @@ Use /language to change language"""
                 product_id, payment_method = parts
                 await self.handle_store_payment(update, context, product_id, payment_method)
         
-        # Gamification callbacks
+        # Gamification callbacks - create new Update with message context
         elif query.data == "show_achievements":
-            await self.gamif_handlers.achievements_command(update, context)
+            new_update = Update(update.update_id, message=query.message)
+            await self.gamif_handlers.achievements_command(new_update, context)
         elif query.data == "show_leaderboard":
-            await self.gamif_handlers.leaderboard_command(update, context)
+            new_update = Update(update.update_id, message=query.message)
+            await self.gamif_handlers.leaderboard_command(new_update, context)
         elif query.data == "show_my_bets":
-            await self.gamif_handlers.mybets_command(update, context)
+            new_update = Update(update.update_id, message=query.message)
+            await self.gamif_handlers.mybets_command(new_update, context)
         elif query.data == "show_profile":
-            await self.gamif_handlers.profile_command(update, context)
+            new_update = Update(update.update_id, message=query.message)
+            await self.gamif_handlers.profile_command(new_update, context)
         elif query.data == "refresh_ai_stats":
-            await self.gamif_handlers.ai_stats_command(update, context)
+            new_update = Update(update.update_id, message=query.message)
+            await self.gamif_handlers.ai_stats_command(new_update, context)
         elif query.data == "refresh_leaderboard":
-            await self.gamif_handlers.leaderboard_command(update, context)
+            new_update = Update(update.update_id, message=query.message)
+            await self.gamif_handlers.leaderboard_command(new_update, context)
         elif query.data == "refresh_bets":
-            await self.gamif_handlers.mybets_command(update, context)
+            new_update = Update(update.update_id, message=query.message)
+            await self.gamif_handlers.mybets_command(new_update, context)
         
         elif query.data == "cancel_payout":
             await query.edit_message_text("❌ Payout cancelled.")
@@ -437,42 +444,54 @@ Use /language to change language"""
             payment_id = query.data.replace("confirm_crypto_", "")
             await self.handle_crypto_payment_confirmation(update, context, payment_id)
         
-        # New command callbacks
+        # New command callbacks - create new Update with message from query
         elif query.data == "cmd_live":
-            await query.message.reply_text("Loading live matches...")
-            await self.live_matches_command(update, context)
+            await query.edit_message_text("Loading live matches...")
+            # Create a new update with message context
+            new_update = Update(update.update_id, message=query.message)
+            await self.live_matches_command(new_update, context)
         elif query.data == "cmd_upcoming":
-            await query.message.reply_text("Loading upcoming matches...")
-            await self.upcoming_matches_command(update, context)
+            await query.edit_message_text("Loading upcoming matches...")
+            new_update = Update(update.update_id, message=query.message)
+            await self.upcoming_matches_command(new_update, context)
         elif query.data == "cmd_tips":
-            await query.message.reply_text("Generating AI tips...")
-            await self.betting_tips_command(update, context)
+            await query.edit_message_text("Generating AI tips...")
+            new_update = Update(update.update_id, message=query.message)
+            await self.betting_tips_command(new_update, context)
         elif query.data == "cmd_analyze":
-            await query.message.reply_text("Analyzing matches...")
-            await self.analyze_command(update, context)
+            await query.edit_message_text("Analyzing matches...")
+            new_update = Update(update.update_id, message=query.message)
+            await self.analyze_command(new_update, context)
         elif query.data == "cmd_bookmakers":
-            await query.message.reply_text("Loading bookmakers...")
-            await self.bookmakers_command(update, context)
+            await query.edit_message_text("Loading bookmakers...")
+            new_update = Update(update.update_id, message=query.message)
+            await self.bookmakers_command(new_update, context)
         elif query.data == "cmd_store":
             await self.store.show_store_menu(update, context)
         elif query.data == "cmd_help":
-            await query.message.reply_text("Loading help...")
-            await self.help_command(update, context)
+            await query.edit_message_text("Loading help...")
+            new_update = Update(update.update_id, message=query.message)
+            await self.help_command(new_update, context)
         elif query.data == "cmd_menu":
-            await query.message.reply_text("Opening menu...")
-            await self.menu_command(update, context)
+            await query.edit_message_text("Opening menu...")
+            new_update = Update(update.update_id, message=query.message)
+            await self.menu_command(new_update, context)
         elif query.data == "cmd_wallet":
-            await query.message.reply_text("Loading wallet...")
-            await self.wallet_command(update, context)
+            await query.edit_message_text("Loading wallet...")
+            new_update = Update(update.update_id, message=query.message)
+            await self.wallet_command(new_update, context)
         elif query.data == "cmd_support":
-            await query.message.reply_text("Loading support...")
-            await self.support_command(update, context)
+            await query.edit_message_text("Loading support...")
+            new_update = Update(update.update_id, message=query.message)
+            await self.support_command(new_update, context)
         elif query.data == "cmd_settings":
-            await query.message.reply_text("Loading settings...")
-            await self.settings_command(update, context)
+            await query.edit_message_text("Loading settings...")
+            new_update = Update(update.update_id, message=query.message)
+            await self.settings_command(new_update, context)
         elif query.data == "cmd_referral":
-            await query.message.reply_text("Loading referral info...")
-            await self.referral_command(update, context)
+            await query.edit_message_text("Loading referral info...")
+            new_update = Update(update.update_id, message=query.message)
+            await self.referral_command(new_update, context)
     
     def is_admin(self, user):
         if ADMIN_IDS and user.id in ADMIN_IDS:
