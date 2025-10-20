@@ -1427,8 +1427,8 @@ Hello {user.first_name}! Need help?
 • Refund requests → Provide transaction details
 
 **Your Info:**
-• User ID: `{user.id}`
-• Username: @{user.username if user.username else 'Not set'}
+• User ID: {user.id}
+• Username: {f'@{user.username}' if user.username else 'Not set'}
 
 💡 **Tip:** Include your User ID when contacting support!
 """
