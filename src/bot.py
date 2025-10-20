@@ -13,6 +13,8 @@ from src.gamification_service import GamificationService
 from src.bet_tracking_service import BetTrackingService
 from src.ai_stats_service import AIStatsService
 from src.gamification_handlers import GamificationHandlers
+from src.worldwide_bookmakers import WorldwideBookmakers
+from src.geo_detection import GeoDetection
 from src.translations import get_text
 
 class BetrixBot:
@@ -31,6 +33,10 @@ class BetrixBot:
         self.gamif_handlers = GamificationHandlers(
             self.db, self.gamification, self.bet_tracking, self.ai_stats
         )
+        
+        # Worldwide bookmaker integration
+        self.bookmakers = WorldwideBookmakers()
+        self.geo = GeoDetection()
         
         self.app = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
         
@@ -328,44 +334,76 @@ Use /language to change language"""
         return False
     
     async def bookmakers_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Show comprehensive bookmakers for user's country"""
         user = update.effective_user
-        user_data = self.db.get_user(user.id) or {'country_code': 'GLOBAL'}
+        user_data = self.db.get_user(user.id) or {'country_code': None}
         
-        country_code = user_data.get('country_code', 'GLOBAL')
-        bookmakers = self.sports.get_user_country_bookmakers(country_code)
+        country_code = user_data.get('country_code')
         
-        if not bookmakers:
-            await update.message.reply_text("No bookmakers found for your region. Using global options.")
-            bookmakers = self.sports.get_user_country_bookmakers('GLOBAL')
+        # If no country set, try to detect or use GLOBAL
+        if not country_code or country_code == 'GLOBAL':
+            country_code = 'GLOBAL'
+            country_name = "Global"
+        else:
+            country_name = self.geo.get_country_name(country_code)
         
-        response = f"🎰 BOOKMAKERS FOR YOUR REGION ({country_code})\n\n"
+        # Get bookmakers for this country
+        bookmakers_list = self.bookmakers.get_bookmakers_for_country(country_code)
         
-        for i, bookie in enumerate(bookmakers[:8], 1):
-            commission_pct = bookie['commission'] * 100
-            response += f"{i}. {bookie['name']}\n"
-            response += f"   💰 Commission: {commission_pct:.0f}%\n"
-            response += f"   🔗 {bookie['link']}\n\n"
+        if not bookmakers_list:
+            await update.message.reply_text(
+                "❌ No bookmakers found for your region.\n\n"
+                "Use /setcountry <CODE> to set your country (e.g., /setcountry NG)"
+            )
+            return
         
-        response += "\n💡 Tip: Use /setcountry <CODE> to change your country (e.g., /setcountry NG for Nigeria)"
-        await update.message.reply_text(response)
+        response = f"🎰 **BOOKMAKERS FOR {country_name.upper()}**\n\n"
+        response += f"📍 Found **{len(bookmakers_list)} bookmakers** available in your region\n\n"
+        
+        # Show top bookmakers (sorted by commission)
+        for i, bookie in enumerate(bookmakers_list[:8], 1):
+            response += f"**{i}. {bookie['name']}**\n"
+            response += f"   💰 Our Commission: {bookie['commission']}%\n"
+            response += f"   🎁 Bonus: {bookie['bonus']}\n"
+            response += f"   💵 Min Deposit: {bookie['min_deposit']}\n"
+            
+            # Show top features
+            features = bookie['features'][:3]
+            response += f"   ⭐ Features: {', '.join(features)}\n"
+            
+            # Show payment methods
+            methods = bookie['payment_methods'][:4]
+            response += f"   💳 Payments: {', '.join(methods)}\n"
+            response += f"   🔗 {bookie['affiliate_link']}\n\n"
+        
+        if len(bookmakers_list) > 8:
+            response += f"_+ {len(bookmakers_list) - 8} more available_\n\n"
+        
+        response += "💡 **TIP:** Bookmakers are sorted by our commission (higher = better for you!)\n\n"
+        response += "🌍 Change region: /setcountry <CODE>"
+        
+        await update.message.reply_text(response, parse_mode='Markdown')
     
     async def setcountry_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Set user's country for localized bookmaker recommendations"""
         user = update.effective_user
         
         if not context.args or len(context.args) == 0:
-            await update.message.reply_text(
-                "Please specify your country code.\n\n"
-                "Usage: /setcountry <CODE>\n\n"
-                "Examples:\n"
-                "🇳🇬 /setcountry NG (Nigeria)\n"
-                "🇰🇪 /setcountry KE (Kenya)\n"
-                "🇬🇧 /setcountry GB (UK)\n"
-                "🇺🇸 /setcountry US (USA)\n"
-                "🇧🇷 /setcountry BR (Brazil)\n"
-                "🇮🇳 /setcountry IN (India)\n"
-                "🇿🇦 /setcountry ZA (South Africa)\n"
-                "🇦🇺 /setcountry AU (Australia)"
-            )
+            # Show supported countries
+            all_countries = self.bookmakers.get_all_countries()
+            regions = self.bookmakers.get_regions()
+            
+            response = "🌍 **SET YOUR COUNTRY**\n\n"
+            response += "Usage: `/setcountry <CODE>`\n\n"
+            response += "**Popular Countries:**\n"
+            response += "🇳🇬 NG (Nigeria) | 🇰🇪 KE (Kenya) | 🇬🇭 GH (Ghana)\n"
+            response += "🇿🇦 ZA (South Africa) | 🇬🇧 GB (UK) | 🇺🇸 US (USA)\n"
+            response += "🇧🇷 BR (Brazil) | 🇲🇽 MX (Mexico) | 🇮🇳 IN (India)\n"
+            response += "🇨🇳 CN (China) | 🇦🇺 AU (Australia) | 🇪🇸 ES (Spain)\n\n"
+            response += f"**{len(all_countries)} countries supported!**\n\n"
+            response += "Example: `/setcountry NG` for Nigeria"
+            
+            await update.message.reply_text(response, parse_mode='Markdown')
             return
         
         country_code = context.args[0].upper()
@@ -374,16 +412,25 @@ Use /language to change language"""
             await update.message.reply_text("Please use a valid 2-letter country code (e.g., NG, US, GB)")
             return
         
+        # Get bookmakers to validate country
+        bookmakers_list = self.bookmakers.get_bookmakers_for_country(country_code)
+        bookmaker_count = len(bookmakers_list)
+        
+        # Save country setting
         self.db.update_user_settings(user.id, country_code=country_code)
         
-        bookmakers = self.sports.get_user_country_bookmakers(country_code)
-        bookmaker_count = len(bookmakers)
+        country_name = self.geo.get_country_name(country_code)
         
-        response = f"✅ Country updated to {country_code}\n\n"
-        response += f"📍 {bookmaker_count} bookmakers available in your region!\n"
-        response += f"Use /bookmakers to see all available betting sites."
+        response = f"✅ **Country updated to {country_name}** ({country_code})\n\n"
+        response += f"📍 Found **{bookmaker_count} bookmakers** available in your region!\n\n"
         
-        await update.message.reply_text(response)
+        # Show top 3 bookmakers
+        for i, bookie in enumerate(bookmakers_list[:3], 1):
+            response += f"{i}. {bookie['name']} - {bookie['commission']}% commission\n"
+        
+        response += f"\n💡 Use /bookmakers to see all available betting sites."
+        
+        await update.message.reply_text(response, parse_mode='Markdown')
     
     async def joke_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Send a random betting joke to the user"""

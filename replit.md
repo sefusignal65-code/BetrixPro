@@ -8,6 +8,16 @@ BETRIX is an AI-powered sports betting Telegram bot with multi-language support,
 **Last Updated**: October 20, 2025
 
 ## Recent Changes
+- **2025-10-20 EVENING**: Worldwide Bookmaker Integration 🌍
+  - **40+ global bookmakers** across all regions (Africa, Europe, Americas, Asia, Middle East, Oceania)
+  - **Country-specific recommendations** with smart filtering
+  - **Comprehensive details** for each bookmaker (bonuses, features, payment methods)
+  - **Commission optimization** (sorted by highest earnings first)
+  - **Geo-detection support** for automatic country identification
+  - **Enhanced /bookmakers command** with detailed listings
+  - **Improved /setcountry** with 50+ supported countries
+  - **Regional coverage**: SportyBet, BetKing, Bet365, DraftKings, SBOBET, and many more
+
 - **2025-10-20 LATE AFTERNOON**: Complete Gamification Integration 🎮
   - **Live Leaderboards** with win streaks, ranks, and real-time competition
   - **Achievement System** with 8 badges, XP levels (9 tiers), instant rewards
