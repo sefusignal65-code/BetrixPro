@@ -231,6 +231,8 @@ def payment_select():
         return redirect(f"/payment-flutterwave?tier={tier}&user_id={user_id}&method={method}&country={country}")
     elif method.startswith('stripe_'):
         return redirect(f"/payment-stripe?tier={tier}&user_id={user_id}&method={method}&country={country}")
+    elif method.startswith('crypto_'):
+        return redirect(f"/payment-crypto?tier={tier}&user_id={user_id}&method={method}")
     else:
         return "Payment method not supported", 400
 
@@ -368,6 +370,322 @@ def payment_callback():
         return redirect('/payment-cancel')
     else:
         return '<html><body style="text-align:center;padding:50px;"><h1>Payment Failed</h1><p>Return to the bot and try again</p></body></html>'
+
+@app.route('/payment-crypto')
+def payment_crypto():
+    """Cryptocurrency payment with NOWPayments"""
+    tier = request.args.get('tier', 'premium')
+    user_id = request.args.get('user_id')
+    method = request.args.get('method', 'crypto_btc')
+    
+    tier_info = VVIP_PRICING.get(tier)
+    if not tier_info or not user_id:
+        return "Invalid request", 400
+    
+    # Create crypto payment with NOWPayments
+    payment_result = payment_service.create_nowpayments_payment(
+        user_id=user_id,
+        amount_usd=tier_info['price'],
+        crypto_currency=method,
+        tier=tier
+    )
+    
+    if payment_result.get('success'):
+        # Redirect to custom crypto payment page
+        payment_id = payment_result['payment_id']
+        return redirect(f"/crypto-payment/{payment_id}?tier={tier}&user_id={user_id}")
+    else:
+        return f"Payment error: {payment_result.get('error')}", 500
+
+@app.route('/crypto-payment/<payment_id>')
+def crypto_payment_page(payment_id):
+    """Custom cryptocurrency payment page"""
+    tier = request.args.get('tier', 'premium')
+    user_id = request.args.get('user_id')
+    
+    # Get payment details from NOWPayments
+    payment_details = payment_service.verify_nowpayments_payment(payment_id)
+    
+    if not payment_details:
+        return "Payment not found", 404
+    
+    tier_info = VVIP_PRICING.get(tier, {})
+    
+    # Beautiful crypto payment page
+    return f'''
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Crypto Payment - BETRIX</title>
+        <style>
+            body {{
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                padding: 20px;
+                margin: 0;
+            }}
+            .container {{
+                max-width: 600px;
+                margin: 0 auto;
+                background: white;
+                border-radius: 20px;
+                padding: 40px;
+                box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            }}
+            h1 {{ color: #333; margin-bottom: 10px; }}
+            .tier {{ color: #667eea; font-size: 24px; font-weight: bold; margin-bottom: 30px; }}
+            .payment-box {{
+                background: #f8f9fa;
+                border-radius: 10px;
+                padding: 20px;
+                margin: 20px 0;
+                border-left: 4px solid #667eea;
+            }}
+            .qr-code {{
+                text-align: center;
+                margin: 30px 0;
+                padding: 20px;
+                background: white;
+                border-radius: 10px;
+            }}
+            .address {{
+                background: #fff;
+                padding: 15px;
+                border-radius: 8px;
+                word-break: break-all;
+                font-family: 'Courier New', monospace;
+                border: 2px dashed #667eea;
+                margin: 15px 0;
+            }}
+            .copy-btn {{
+                background: #667eea;
+                color: white;
+                border: none;
+                padding: 12px 30px;
+                border-radius: 25px;
+                cursor: pointer;
+                font-size: 16px;
+                margin-top: 10px;
+            }}
+            .copy-btn:hover {{ background: #5568d3; }}
+            .amount {{ font-size: 32px; font-weight: bold; color: #667eea; }}
+            .status {{
+                text-align: center;
+                padding: 15px;
+                background: #fff3cd;
+                border-radius: 10px;
+                margin: 20px 0;
+                border-left: 4px solid #ffc107;
+            }}
+            .instructions {{
+                background: #e7f3ff;
+                padding: 20px;
+                border-radius: 10px;
+                margin: 20px 0;
+            }}
+            .step {{ margin: 10px 0; padding-left: 25px; position: relative; }}
+            .step:before {{
+                content: "✓";
+                position: absolute;
+                left: 0;
+                color: #667eea;
+                font-weight: bold;
+            }}
+        </style>
+        <script>
+            function copyAddress() {{
+                const address = document.getElementById('address').innerText;
+                navigator.clipboard.writeText(address).then(() => {{
+                    const btn = document.getElementById('copyBtn');
+                    btn.innerText = '✓ Copied!';
+                    setTimeout(() => {{ btn.innerText = 'Copy Address'; }}, 2000);
+                }});
+            }}
+            
+            // Auto-refresh to check payment status
+            setTimeout(() => {{
+                window.location.href = '/crypto-payment-status/{payment_id}?tier={tier}&user_id={user_id}';
+            }}, 60000);  // Check after 1 minute
+        </script>
+    </head>
+    <body>
+        <div class="container">
+            <h1>🔐 Complete Your Payment</h1>
+            <div class="tier">BETRIX {tier_info.get('name', 'Premium')}</div>
+            
+            <div class="status">
+                <strong>⏳ Waiting for payment...</strong><br>
+                Payment ID: {payment_id}
+            </div>
+            
+            <div class="payment-box">
+                <h3>Amount to Pay</h3>
+                <div class="amount">{payment_details.get('pay_amount', 'Loading...')} {payment_details.get('pay_currency', '').upper()}</div>
+                <small>≈ ${tier_info.get('price', 29.99)} USD</small>
+            </div>
+            
+            <div class="qr-code">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={payment_details.get('pay_address', '')}" alt="QR Code">
+                <p><small>Scan with your crypto wallet</small></p>
+            </div>
+            
+            <div class="payment-box">
+                <h3>Payment Address</h3>
+                <div class="address" id="address">{payment_details.get('pay_address', 'Loading...')}</div>
+                <button class="copy-btn" id="copyBtn" onclick="copyAddress()">Copy Address</button>
+            </div>
+            
+            <div class="instructions">
+                <h3>📝 How to Pay</h3>
+                <div class="step">Open your crypto wallet (Trust Wallet, MetaMask, Binance, etc.)</div>
+                <div class="step">Select {payment_details.get('pay_currency', 'BTC').upper()} and send exactly the amount shown above</div>
+                <div class="step">Send to the address above (or scan the QR code)</div>
+                <div class="step">Wait for confirmation (usually 10-30 minutes)</div>
+                <div class="step">Your subscription will activate automatically!</div>
+            </div>
+            
+            <p style="text-align:center; color: #666; margin-top: 30px;">
+                ✨ This page will auto-refresh to check payment status<br>
+                💡 Keep this page open until payment is confirmed
+            </p>
+        </div>
+    </body>
+    </html>
+    '''
+
+@app.route('/crypto-payment-status/<payment_id>')
+def crypto_payment_status(payment_id):
+    """Check crypto payment status and upgrade user if confirmed"""
+    tier = request.args.get('tier', 'premium')
+    user_id = request.args.get('user_id')
+    
+    # Verify payment
+    verification = payment_service.verify_nowpayments_payment(payment_id)
+    
+    if verification.get('verified'):
+        # Payment confirmed! Upgrade user
+        if user_id and tier:
+            try:
+                db.update_user_settings(int(user_id), tier=tier)
+                return redirect(f'/payment-success?tier={tier}&user_id={user_id}')
+            except Exception as e:
+                print(f"Error upgrading user: {e}")
+        
+        return redirect('/payment-success?tier=' + tier)
+    else:
+        # Still waiting - show status page
+        status = verification.get('status', 'waiting')
+        status_messages = {
+            'waiting': '⏳ Waiting for payment...',
+            'confirming': '🔄 Confirming your transaction...',
+            'sending': '📤 Processing payment...',
+            'partially_paid': '⚠️ Partial payment received - please complete payment',
+            'failed': '❌ Payment failed - please try again',
+            'expired': '⏰ Payment expired - please create a new payment'
+        }
+        
+        message = status_messages.get(status, '⏳ Processing...')
+        
+        return f'''
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <meta http-equiv="refresh" content="30">
+            <title>Payment Status - BETRIX</title>
+            <style>
+                body {{
+                    font-family: sans-serif;
+                    text-align: center;
+                    padding: 50px;
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                }}
+                .container {{
+                    background: white;
+                    padding: 50px;
+                    border-radius: 15px;
+                    max-width: 500px;
+                    margin: auto;
+                }}
+                .spinner {{
+                    border: 4px solid #f3f3f3;
+                    border-top: 4px solid #667eea;
+                    border-radius: 50%;
+                    width: 60px;
+                    height: 60px;
+                    animation: spin 1s linear infinite;
+                    margin: 20px auto;
+                }}
+                @keyframes spin {{ 0% {{ transform: rotate(0deg); }} 100% {{ transform: rotate(360deg); }} }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="spinner"></div>
+                <h1>{message}</h1>
+                <p>Payment ID: {payment_id}</p>
+                <p><small>This page auto-refreshes every 30 seconds</small></p>
+                <p><a href="/crypto-payment/{payment_id}?tier={tier}&user_id={user_id}">Return to payment page</a></p>
+            </div>
+        </body>
+        </html>
+        '''
+
+@app.route('/crypto-webhook', methods=['POST'])
+def crypto_webhook():
+    """NOWPayments IPN webhook handler"""
+    import hmac
+    import hashlib
+    import json
+    
+    # Get the signature from header
+    signature = request.headers.get('x-nowpayments-sig')
+    ipn_secret = payment_service.nowpayments_ipn_secret
+    
+    if not ipn_secret:
+        print("⚠️ NOWPayments IPN secret not configured")
+        return jsonify({"error": "IPN secret not configured"}), 500
+    
+    # Get the raw body
+    body = request.get_json()
+    
+    # Verify signature
+    sorted_body = json.dumps(body, separators=(',', ':'), sort_keys=True)
+    expected_signature = hmac.new(
+        ipn_secret.encode('utf-8'),
+        sorted_body.encode('utf-8'),
+        hashlib.sha512
+    ).hexdigest()
+    
+    if signature != expected_signature:
+        print("⚠️ Invalid NOWPayments signature")
+        return jsonify({"error": "Invalid signature"}), 403
+    
+    # Process the payment notification
+    payment_status = body.get('payment_status')
+    order_id = body.get('order_id')
+    payment_id = body.get('payment_id')
+    
+    print(f"💰 Crypto payment update: {payment_id} - {payment_status}")
+    
+    if payment_status in ['finished', 'confirmed']:
+        # Extract user_id and tier from order_id
+        # Format: betrix-{tier}-{user_id}-{uuid}
+        try:
+            parts = order_id.split('-')
+            if len(parts) >= 3:
+                tier = parts[1]
+                user_id = parts[2]
+                
+                # Upgrade user
+                db.update_user_settings(int(user_id), tier=tier)
+                print(f"✅ User {user_id} upgraded to {tier} via crypto payment")
+        except Exception as e:
+            print(f"Error processing crypto webhook: {e}")
+    
+    return jsonify({"status": "ok"}), 200
 
 @app.route('/telegram-webhook', methods=['POST'])
 def telegram_webhook():

@@ -9,6 +9,8 @@ class PaymentService:
     def __init__(self):
         self.flutterwave_secret = os.getenv("FLUTTERWAVE_SECRET_KEY", "")
         self.stripe_secret = os.getenv("STRIPE_SECRET_KEY", "")
+        self.nowpayments_api_key = os.getenv("NOWPAYMENTS_API_KEY", "")
+        self.nowpayments_ipn_secret = os.getenv("NOWPAYMENTS_IPN_SECRET", "")
         
     def get_available_methods(self, country_code):
         """Get available payment methods for a user's country"""
@@ -117,6 +119,51 @@ class PaymentService:
                 'icon': '💳',
                 'countries': ['ALL']
             })
+        
+        # Add cryptocurrency payment options (available globally)
+        if self.nowpayments_api_key:
+            methods.extend([
+                {
+                    'id': 'crypto_btc',
+                    'name': 'Bitcoin (BTC)',
+                    'description': 'Pay with Bitcoin',
+                    'provider': 'nowpayments',
+                    'icon': '₿',
+                    'countries': ['ALL']
+                },
+                {
+                    'id': 'crypto_eth',
+                    'name': 'Ethereum (ETH)',
+                    'description': 'Pay with Ethereum',
+                    'provider': 'nowpayments',
+                    'icon': 'Ξ',
+                    'countries': ['ALL']
+                },
+                {
+                    'id': 'crypto_usdt',
+                    'name': 'USDT (Tether)',
+                    'description': 'Pay with stablecoin USDT',
+                    'provider': 'nowpayments',
+                    'icon': '₮',
+                    'countries': ['ALL']
+                },
+                {
+                    'id': 'crypto_usdc',
+                    'name': 'USDC',
+                    'description': 'Pay with stablecoin USDC',
+                    'provider': 'nowpayments',
+                    'icon': '💵',
+                    'countries': ['ALL']
+                },
+                {
+                    'id': 'crypto_bnb',
+                    'name': 'BNB (Binance Coin)',
+                    'description': 'Pay with BNB',
+                    'provider': 'nowpayments',
+                    'icon': '🔶',
+                    'countries': ['ALL']
+                }
+            ])
         
         return methods
     
@@ -238,3 +285,140 @@ class PaymentService:
             'USD': 1
         }
         return round(usd_amount * rates.get(target_currency, 1), 2)
+    
+    def create_nowpayments_payment(self, user_id, amount_usd, crypto_currency, tier):
+        """Create NOWPayments crypto payment"""
+        if not self.nowpayments_api_key:
+            return {'error': 'NOWPayments not configured'}
+        
+        # Map payment method ID to crypto currency code
+        crypto_map = {
+            'crypto_btc': 'btc',
+            'crypto_eth': 'eth',
+            'crypto_usdt': 'usdttrc20',  # USDT on Tron (lowest fees)
+            'crypto_usdc': 'usdcerc20',  # USDC on Ethereum
+            'crypto_bnb': 'bnbbsc'       # BNB on BSC
+        }
+        pay_currency = crypto_map.get(crypto_currency, 'btc')
+        
+        domain = os.getenv('REPLIT_DEV_DOMAIN', 'localhost:5000')
+        order_id = f"betrix-{tier}-{user_id}-{uuid.uuid4()}"
+        
+        headers = {
+            "x-api-key": self.nowpayments_api_key,
+            "Content-Type": "application/json"
+        }
+        
+        # First, get estimated price in crypto
+        try:
+            estimate_params = {
+                "amount": amount_usd,
+                "currency_from": "usd",
+                "currency_to": pay_currency
+            }
+            estimate_response = requests.get(
+                "https://api.nowpayments.io/v1/estimate",
+                params=estimate_params,
+                headers=headers
+            )
+            estimate_data = estimate_response.json()
+            
+            if 'estimated_amount' not in estimate_data:
+                return {'error': 'Could not estimate crypto amount'}
+            
+            estimated_amount = estimate_data['estimated_amount']
+            
+        except Exception as e:
+            return {'error': f'Estimation failed: {str(e)}'}
+        
+        # Create payment
+        payload = {
+            "price_amount": amount_usd,
+            "price_currency": "usd",
+            "pay_currency": pay_currency,
+            "ipn_callback_url": f"https://{domain}/crypto-webhook",
+            "order_id": order_id,
+            "order_description": f"BETRIX {tier.upper()} Subscription",
+            "success_url": f"https://{domain}/payment-success?tier={tier}",
+            "cancel_url": f"https://{domain}/payment-cancel",
+            "is_fixed_rate": False,
+            "is_fee_paid_by_user": True
+        }
+        
+        try:
+            response = requests.post(
+                "https://api.nowpayments.io/v1/payment",
+                json=payload,
+                headers=headers
+            )
+            result = response.json()
+            
+            if 'payment_id' in result:
+                return {
+                    'success': True,
+                    'payment_id': result['payment_id'],
+                    'payment_url': result.get('invoice_url') or f"https://{domain}/crypto-payment/{result['payment_id']}",
+                    'pay_address': result['pay_address'],
+                    'pay_amount': result['pay_amount'],
+                    'pay_currency': pay_currency.upper(),
+                    'order_id': order_id,
+                    'estimated_amount': estimated_amount
+                }
+            else:
+                return {'error': result.get('message', 'Payment creation failed')}
+        except Exception as e:
+            return {'error': str(e)}
+    
+    def verify_nowpayments_payment(self, payment_id):
+        """Verify NOWPayments payment status"""
+        if not self.nowpayments_api_key:
+            return {'verified': False, 'error': 'NOWPayments not configured'}
+        
+        headers = {
+            "x-api-key": self.nowpayments_api_key
+        }
+        
+        try:
+            response = requests.get(
+                f"https://api.nowpayments.io/v1/payment/{payment_id}",
+                headers=headers
+            )
+            result = response.json()
+            
+            # Payment statuses: waiting, confirming, confirmed, sending, partially_paid, finished, failed, refunded, expired
+            if result.get('payment_status') in ['finished', 'confirmed']:
+                return {
+                    'verified': True,
+                    'amount': result.get('price_amount'),
+                    'currency': result.get('price_currency'),
+                    'pay_amount': result.get('pay_amount'),
+                    'pay_currency': result.get('pay_currency'),
+                    'order_id': result.get('order_id'),
+                    'payment_status': result.get('payment_status')
+                }
+            else:
+                return {
+                    'verified': False,
+                    'status': result.get('payment_status'),
+                    'payment_id': payment_id
+                }
+        except Exception as e:
+            return {'verified': False, 'error': str(e)}
+    
+    def get_available_cryptocurrencies(self):
+        """Get list of available cryptocurrencies from NOWPayments"""
+        if not self.nowpayments_api_key:
+            return []
+        
+        headers = {
+            "x-api-key": self.nowpayments_api_key
+        }
+        
+        try:
+            response = requests.get(
+                "https://api.nowpayments.io/v1/currencies",
+                headers=headers
+            )
+            return response.json().get('currencies', [])
+        except:
+            return ['btc', 'eth', 'usdttrc20', 'usdcerc20', 'bnbbsc']
