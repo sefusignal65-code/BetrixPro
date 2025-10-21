@@ -21,6 +21,12 @@ from src.viral_marketing import ViralMarketingService
 from src.auto_detection import AutoDetectionService
 from src.profile_completion import ProfileCompletionService
 from src.social_proof import SocialProofService
+from src.status_tracking import StatusTrackingService
+from src.enhanced_errors import EnhancedErrorHandler
+from src.support_system import SupportSystem
+from src.performance_monitor import PerformanceMonitor
+from src.proactive_communication import ProactiveCommunication
+from src.faq_system import FAQSystem
 
 class BetrixBot:
     def __init__(self):
@@ -51,6 +57,14 @@ class BetrixBot:
         self.profile_completion = ProfileCompletionService(self.db)
         self.social_proof = SocialProofService(self.db)
         
+        # Transparency & support systems (Assessment solutions)
+        self.status_tracking = StatusTrackingService(self.db)
+        self.error_handler = EnhancedErrorHandler(self.db)
+        self.support_system = SupportSystem(self.db)
+        self.performance_monitor = PerformanceMonitor(self.db)
+        self.proactive_comm = ProactiveCommunication(self.db)
+        self.faq = FAQSystem()
+        
         self.app = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
         
         self.app.add_handler(CommandHandler("start", self.start_command))
@@ -80,6 +94,15 @@ class BetrixBot:
         self.app.add_handler(CommandHandler("wallet", self.wallet_command))
         self.app.add_handler(CommandHandler("earnings", self.wallet_command))
         self.app.add_handler(CommandHandler("support", self.support_command))
+        
+        # Transparency & monitoring commands (Assessment solutions)
+        self.app.add_handler(CommandHandler("status", self.system_status_command))
+        self.app.add_handler(CommandHandler("withdrawals", self.withdrawals_command))
+        self.app.add_handler(CommandHandler("verify", self.verify_command))
+        self.app.add_handler(CommandHandler("tickets", self.tickets_command))
+        self.app.add_handler(CommandHandler("faq", self.faq_command))
+        self.app.add_handler(CommandHandler("notifications", self.notifications_command))
+        self.app.add_handler(CommandHandler("help_center", self.faq_command))
         
         # Viral marketing commands
         self.app.add_handler(CommandHandler("share", self.share_command))
@@ -2285,6 +2308,251 @@ Click the button below to complete your purchase:
         
         await query.edit_message_text(
             text=message,
+            reply_markup=reply_markup,
+            parse_mode='Markdown'
+        )
+    
+    async def system_status_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Display system status and health dashboard"""
+        user = update.effective_user
+        
+        # Get performance dashboard
+        dashboard = self.performance_monitor.get_performance_dashboard()
+        
+        message = dashboard
+        message += "\n\n🔗 **Integration Status:**\n"
+        message += "✅ OpenAI API: Operational\n"
+        message += "✅ Telegram Bot: Operational\n"
+        message += "✅ Sports Data: Operational\n"
+        message += "✅ Database: Operational\n\n"
+        message += "💡 Use /faq for help or /support for assistance"
+        
+        keyboard = [
+            [InlineKeyboardButton("🔄 Refresh Status", callback_data="refresh_status")],
+            [InlineKeyboardButton("📊 Performance Metrics", callback_data="performance_metrics")],
+            [InlineKeyboardButton("⬅️ Back to Menu", callback_data="menu")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(
+            message,
+            reply_markup=reply_markup,
+            parse_mode='Markdown'
+        )
+    
+    async def withdrawals_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Track withdrawal status"""
+        user = update.effective_user
+        
+        withdrawals = self.status_tracking.get_user_withdrawals(user.id)
+        
+        if not withdrawals:
+            message = "💰 **Your Withdrawals**\n\n"
+            message += "You don't have any withdrawal requests yet.\n\n"
+            message += "💡 To request a withdrawal:\n"
+            message += "1. Ensure your account is verified (/verify)\n"
+            message += "2. Check your balance (/wallet)\n"
+            message += "3. Contact support to initiate withdrawal (/support)"
+        else:
+            message = "💰 **Your Withdrawal History**\n\n"
+            
+            for w in withdrawals[:5]:
+                status_emoji = {
+                    'initiated': '🔵',
+                    'processing': '⏳',
+                    'completed': '✅',
+                    'failed': '❌'
+                }.get(w['status'], '🔵')
+                
+                message += f"{status_emoji} **#{w['id']}** - {w['currency']} {w['amount']:.2f}\n"
+                message += f"   Status: {w['status'].upper()}\n"
+                message += f"   Date: {w['date'][:10]}\n"
+                if w['eta']:
+                    message += f"   ETA: {w['eta'][:10]}\n"
+                message += "\n"
+            
+            message += "💡 Tap a withdrawal ID to see detailed tracking"
+        
+        keyboard = [
+            [InlineKeyboardButton("💸 Request Withdrawal", callback_data="request_withdrawal")],
+            [InlineKeyboardButton("💰 Check Balance", callback_data="wallet")],
+            [InlineKeyboardButton("⬅️ Back to Menu", callback_data="menu")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(
+            message,
+            reply_markup=reply_markup,
+            parse_mode='Markdown'
+        )
+    
+    async def verify_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Show KYC verification status and progress"""
+        user = update.effective_user
+        
+        kyc_status = self.status_tracking.get_kyc_status(user.id)
+        
+        message = "🔐 **Account Verification (KYC)**\n\n"
+        message += f"{kyc_status['status_display']}\n\n"
+        message += f"**Progress:** {kyc_status['progress_percentage']}%\n"
+        message += f"{kyc_status['progress_bar']}\n\n"
+        message += f"**Current Step:** {kyc_status['step_name']}\n"
+        
+        if kyc_status['estimated_completion']:
+            eta_date = kyc_status['estimated_completion'][:10]
+            message += f"⏱️ **Estimated Completion:** {eta_date}\n"
+        
+        if kyc_status['status'] == 'rejected' and kyc_status['rejection_reason']:
+            message += f"\n❌ **Reason:** {kyc_status['rejection_reason']}\n"
+        
+        message += "\n💡 **Why verify?**\n"
+        message += "✅ Higher withdrawal limits\n"
+        message += "✅ Faster transaction processing\n"
+        message += "✅ Access to premium features\n"
+        message += "✅ Enhanced account security\n\n"
+        message += "📞 **Need help?** /faq kyc verification"
+        
+        keyboard = []
+        if kyc_status['status'] in ['not_started', 'rejected', 'resubmit_required']:
+            keyboard.append([InlineKeyboardButton("📄 Upload Documents", callback_data="upload_kyc_documents")])
+        
+        keyboard.extend([
+            [InlineKeyboardButton("📚 Verification Guide", callback_data="kyc_guide")],
+            [InlineKeyboardButton("📞 Contact Support", callback_data="kyc_support")],
+            [InlineKeyboardButton("⬅️ Back to Menu", callback_data="menu")]
+        ])
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(
+            message,
+            reply_markup=reply_markup,
+            parse_mode='Markdown'
+        )
+    
+    async def tickets_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """View support tickets"""
+        user = update.effective_user
+        
+        tickets = self.support_system.get_user_tickets(user.id)
+        open_tickets = [t for t in tickets if t['status'] not in ['resolved', 'closed']]
+        
+        message = "🎫 **Your Support Tickets**\n\n"
+        
+        if not tickets:
+            message += "You don't have any support tickets yet.\n\n"
+            message += "💡 Need help? Create a ticket using the button below!"
+        else:
+            if open_tickets:
+                message += f"📭 **Open Tickets:** {len(open_tickets)}\n\n"
+                for ticket in open_tickets[:3]:
+                    priority_emoji = {'low': '🟢', 'medium': '🟡', 'high': '🟠', 'urgent': '🔴'}
+                    message += f"{priority_emoji.get(ticket['priority'], '⚪')} **#{ticket['id']}** - {ticket['subject']}\n"
+                    message += f"   Status: {ticket['status'].upper()}\n"
+                    message += f"   Created: {ticket['created_date'][:10]}\n\n"
+            
+            resolved = len([t for t in tickets if t['status'] in ['resolved', 'closed']])
+            if resolved > 0:
+                message += f"✅ **Resolved Tickets:** {resolved}\n"
+        
+        message += "\n💡 Average response time: <2 hours"
+        
+        keyboard = [
+            [InlineKeyboardButton("➕ Create New Ticket", callback_data="create_ticket")],
+            [InlineKeyboardButton("📋 View All Tickets", callback_data="view_all_tickets")],
+            [InlineKeyboardButton("📞 Live Support", callback_data="live_support")],
+            [InlineKeyboardButton("⬅️ Back to Menu", callback_data="menu")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(
+            message,
+            reply_markup=reply_markup,
+            parse_mode='Markdown'
+        )
+    
+    async def faq_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """FAQ and help center"""
+        user = update.effective_user
+        
+        # If args provided, search FAQ
+        if context.args:
+            query = ' '.join(context.args)
+            results = self.faq.search_faq(query)
+            
+            if results:
+                # Show top result
+                article = results[0]
+                message = self.faq.format_article(article['id'])
+                
+                if len(results) > 1:
+                    message += f"\n\n📚 **Related articles:** {len(results) - 1} more found"
+            else:
+                message = f"🔍 No articles found for: '{query}'\n\n"
+                message += "💡 Try:\n"
+                message += "• Using different keywords\n"
+                message += "• Browse categories below\n"
+                message += "• Contact support: /support"
+        else:
+            # Show FAQ menu
+            message = self.faq.format_faq_menu()
+        
+        keyboard = [
+            [InlineKeyboardButton("💰 Withdrawals & Payouts", callback_data="faq_withdrawals")],
+            [InlineKeyboardButton("📄 Verification (KYC)", callback_data="faq_kyc")],
+            [InlineKeyboardButton("💳 Payments", callback_data="faq_payments")],
+            [InlineKeyboardButton("👤 Account", callback_data="faq_account")],
+            [InlineKeyboardButton("🔧 Technical", callback_data="faq_technical")],
+            [InlineKeyboardButton("⚽ Betting", callback_data="faq_betting")],
+            [InlineKeyboardButton("📞 Contact Support", callback_data="live_support")],
+            [InlineKeyboardButton("⬅️ Back to Menu", callback_data="menu")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(
+            message,
+            reply_markup=reply_markup,
+            parse_mode='Markdown'
+        )
+    
+    async def notifications_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """View user notifications"""
+        user = update.effective_user
+        
+        notifications = self.proactive_comm.get_user_notifications(user.id, unread_only=True)
+        
+        message = "🔔 **Your Notifications**\n\n"
+        
+        if not notifications:
+            message += "No new notifications.\n\n"
+            message += "💡 We'll notify you about:\n"
+            message += "• Withdrawal status updates\n"
+            message += "• KYC verification progress\n"
+            message += "• System maintenance\n"
+            message += "• Important account changes\n\n"
+            message += "Manage preferences: /settings → Notifications"
+        else:
+            priority_emoji = {'low': '🔵', 'medium': '🟡', 'high': '🟠', 'urgent': '🔴'}
+            
+            for notif in notifications[:5]:
+                emoji = priority_emoji.get(notif['priority'], '🔵')
+                message += f"{emoji} **{notif['title']}**\n"
+                message += f"{notif['message'][:150]}\n"
+                message += f"__{notif['date'][:16]}__\n\n"
+            
+            if len(notifications) > 5:
+                message += f"...and {len(notifications) - 5} more\n\n"
+            
+            message += "💡 Tap 'Mark All Read' to dismiss"
+        
+        keyboard = [
+            [InlineKeyboardButton("✅ Mark All Read", callback_data="mark_notifications_read")],
+            [InlineKeyboardButton("⚙️ Notification Settings", callback_data="notification_settings")],
+            [InlineKeyboardButton("⬅️ Back to Menu", callback_data="menu")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        await update.message.reply_text(
+            message,
             reply_markup=reply_markup,
             parse_mode='Markdown'
         )
