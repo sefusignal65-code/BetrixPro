@@ -132,7 +132,7 @@ class SocialProofService:
         
         return random.choice(messages)
     
-    def get_peer_comparison(self, user_country: str, user_persona: str = None) -> str:
+    def get_peer_comparison(self, user_country: str, user_persona: str | None = None) -> str:
         """Show what similar users are doing"""
         # Persona distribution
         persona_stats = {

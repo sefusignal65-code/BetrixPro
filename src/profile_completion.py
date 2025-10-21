@@ -115,10 +115,18 @@ class ProfileCompletionService:
             pending.append('persona_set')
         
         # Check milestone achievements from database
-        milestone_fields = ['first_tip_viewed', 'first_bet_tracked', 'referral_shared', 'first_purchase']
+        # Column mapping based on CREATE TABLE schema:
+        # 0: user_id, 1: language_set, 2: country_set, 3: persona_set,
+        # 4: first_bet_tracked, 5: first_tip_viewed, 6: first_purchase, 7: referral_shared, ...
+        milestone_columns = {
+            'first_bet_tracked': 4,
+            'first_tip_viewed': 5,
+            'first_purchase': 6,
+            'referral_shared': 7,
+        }
         
-        for idx, field in enumerate(milestone_fields, start=1):
-            if milestones and milestones[idx + 3]:  # Offset for SQL column positions
+        for field, col_idx in milestone_columns.items():
+            if milestones and milestones[col_idx]:
                 completed.append(field)
                 total_xp += items[field]['xp']
             else:

@@ -7,7 +7,36 @@ BETRIX is an AI-powered sports betting Telegram bot designed for a global audien
 - None recorded yet
 
 ### Recent Updates (October 2025)
-**User Onboarding & Experience Overhaul:**
+
+**COMPREHENSIVE ONBOARDING REVOLUTION (October 21, 2025):**
+Implemented world-class multi-tier onboarding system incorporating progressive profiling, gamification, social proof, and smart automation:
+
+1. **Auto-Detection System**: Automatically detects user language, country, timezone from Telegram data
+2. **3 Onboarding Modes**:
+   - **Instant Mode**: One-click start with smart defaults
+   - **Custom Mode**: Traditional 3-step flow (Language → Country → Persona)
+   - **Guided Mode**: Conversational setup with friendly questions
+3. **Profile Completion Tracking**:
+   - Visual progress bar (0-100%)
+   - 7 milestones with XP rewards
+   - Tiered completion bonuses (25%, 50%, 75%, 100%)
+   - Smart re-engagement prompts (max 1/day)
+4. **Social Proof Elements**:
+   - Live platform stats (users, bets, countries)
+   - Success stories from top winners
+   - Urgency messages (scarcity, velocity, credibility)
+   - Peer comparison insights
+5. **Gamified Milestones**:
+   - Language set (+5 XP), Country set (+10 XP), Persona set (+10 XP)
+   - First tip viewed (+15 XP), First bet tracked (+25 XP)
+   - Referral shared (+20 XP), First purchase (+50 XP)
+6. **Smart Features**:
+   - Time-based greetings (Good morning/afternoon/evening)
+   - Currency auto-detection by country
+   - Suggested persona based on user ID distribution
+   - Pre-filled referral links support
+
+**Previous User Onboarding & Experience Overhaul:**
 1. **3-Step Guided Onboarding**: New users now experience a streamlined setup flow:
    - Step 1: Language selection (English, Spanish, Portuguese, French)
    - Step 2: Country/region selection for localized bookmaker recommendations
