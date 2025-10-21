@@ -47,15 +47,23 @@ def process_updates():
     asyncio.set_event_loop(loop)
     
     global bot_instance, telegram_app
-    bot_instance = BetrixBot()
-    telegram_app = bot_instance.app
     
     async def init_and_process():
-        await telegram_app.initialize()
-        print("✅ Telegram bot initialized in webhook mode")
+        try:
+            # Initialize bot
+            bot_instance = BetrixBot()
+            telegram_app = bot_instance.app
+            await telegram_app.initialize()
+            print("✅ Telegram bot initialized in webhook mode")
+        except Exception as e:
+            print(f"❌ Failed to initialize bot: {e}")
+            import traceback
+            traceback.print_exc()
+            return
         
         while True:
             try:
+                # Wait for updates from the queue
                 update_data = await asyncio.get_event_loop().run_in_executor(
                     None, update_queue.get, True, None
                 )
@@ -819,16 +827,17 @@ def stripe_webhook():
 @app.route('/telegram-webhook', methods=['POST'])
 def telegram_webhook():
     """Non-blocking webhook handler - queues updates for background processing"""
-    if not telegram_app:
-        return jsonify({"error": "Bot not initialized"}), 503
-    
     try:
         json_data = request.get_json(force=True)
         
-        # Non-blocking: queue the update for background processing
+        # Queue the update even if bot isn't ready yet
+        # The processing thread will handle it once initialized
         update_queue.put(json_data)
         
-        # Return immediately - don't block Flask
+        if not telegram_app:
+            print("⚠️  Webhook received update before bot fully initialized - queued for processing")
+        
+        # Always return OK to Telegram (updates are queued)
         return jsonify({"status": "ok"}), 200
     except Exception as e:
         print(f"❌ Error receiving webhook: {e}")

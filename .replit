@@ -38,3 +38,7 @@ build = ["bash", "-c", "pip install --upgrade pip && pip install -r requirements
 [[ports]]
 localPort = 5000
 externalPort = 80
+
+[[ports]]
+localPort = 43871
+externalPort = 3000
