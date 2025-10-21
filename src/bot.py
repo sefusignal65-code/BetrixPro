@@ -18,6 +18,9 @@ from src.worldwide_bookmakers import WorldwideBookmakers
 from src.geo_detection import GeoDetection
 from src.translations import get_text
 from src.viral_marketing import ViralMarketingService
+from src.auto_detection import AutoDetectionService
+from src.profile_completion import ProfileCompletionService
+from src.social_proof import SocialProofService
 
 class BetrixBot:
     def __init__(self):
@@ -42,6 +45,11 @@ class BetrixBot:
         
         # Viral marketing system
         self.viral = ViralMarketingService(self.db)
+        
+        # Enhanced onboarding systems
+        self.auto_detect = AutoDetectionService()
+        self.profile_completion = ProfileCompletionService(self.db)
+        self.social_proof = SocialProofService(self.db)
         
         self.app = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
         
@@ -99,6 +107,7 @@ class BetrixBot:
     async def start_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user = update.effective_user
         
+        # Handle referral code
         referred_by = None
         if context.args:
             referral_code = context.args[0]
@@ -111,49 +120,123 @@ class BetrixBot:
         user_data = self.db.get_user(user.id)
         is_new_user = user_data is None
         
+        # AUTO-DETECTION for new users
         if not user_data:
+            detected_lang = self.auto_detect.detect_language(user)
+            detected_country = self.auto_detect.detect_country(user)
+            
+            # Create user with smart defaults
             self.db.create_user(user.id, user.username, referred_by)
             user_data = self.db.get_user(user.id)
+            
+            # Auto-set detected preferences
+            self.db.update_user_preferences(user.id, detected_lang, None, detected_country)
         
-        # STREAMLINED ONBOARDING FOR NEW USERS
+        # BEAUTIFUL ONBOARDING FOR NEW USERS
         if is_new_user:
-            welcome_text = f"""🎯 *Welcome to BETRIX, {user.first_name}!*
+            # Get auto-detected info
+            smart_welcome = self.auto_detect.create_smart_welcome(user, 
+                user_data.get('language', 'en'), 
+                user_data.get('country', 'NG'))
+            
+            # Get social proof
+            stats_message = self.social_proof.get_onboarding_stats_message()
+            urgency = self.social_proof.get_urgency_message()
+            
+            # Create beautiful welcome
+            welcome_text = f"""🎉 **{smart_welcome['greeting']}, {user.first_name}!**
 
-I'm your AI betting companion. Let's get you started in 3 simple steps:
+**WELCOME TO BETRIX** - AI-Powered Betting 🤖
 
-*Step 1/3:* Choose your language 🌍
+{urgency['text']}
+
+{stats_message}
+
+**✨ AUTO-DETECTED YOUR PREFERENCES:**
+• Language: {smart_welcome['language'].upper()} ✅
+• Region: {smart_welcome['flag']} {smart_welcome['country_name']} ✅
+• Currency: {smart_welcome['currency']} ✅
+
+🎁 **WELCOME BONUS:** +10 XP
+
+**🚀 CHOOSE YOUR EXPERIENCE:**
 """
+            
             keyboard = [
-                [InlineKeyboardButton("🇬🇧 English", callback_data="onboard_lang_en")],
-                [InlineKeyboardButton("🇪🇸 Español", callback_data="onboard_lang_es")],
-                [InlineKeyboardButton("🇵🇹 Português", callback_data="onboard_lang_pt")],
-                [InlineKeyboardButton("🇫🇷 Français", callback_data="onboard_lang_fr")]
+                [InlineKeyboardButton(
+                    "⚡ START INSTANTLY - Use Smart Defaults", 
+                    callback_data="onboard_instant"
+                )],
+                [InlineKeyboardButton(
+                    "🎨 CUSTOMIZE - Choose My Settings", 
+                    callback_data="onboard_custom"
+                )],
+                [InlineKeyboardButton(
+                    "💬 GUIDE ME - Conversational Setup", 
+                    callback_data="onboard_guided"
+                )]
             ]
+            
+            # Award welcome bonus
+            self.gamification.add_xp(user.id, 10, "Joined BETRIX")
+            
         else:
-            # RETURNING USERS - Simple welcome back
-            welcome_text = f"""🎰 *Welcome back, {user.first_name}!*
+            # RETURNING USERS - Show profile completion + quick actions
+            completion = self.profile_completion.calculate_completion(user.id)
+            
+            # Personalized greeting
+            country = user_data.get('country', 'NG')
+            greeting = self.auto_detect.get_greeting_time(country)
+            persona = user_data.get('persona', 'casual')
+            persona_emoji = PERSONAS.get(persona, PERSONAS['casual'])['emoji']
+            
+            welcome_text = f"""🎰 **{greeting}, {user.first_name}!** {persona_emoji}
 
-Ready to win today? Here are your quick actions:
+Ready to dominate today? 🔥
 
-📊 *Core Features:*
-• Get live matches & AI tips
-• Track your bets & stats
-• Explore premium products
 """
+            
+            # Show profile completion if not 100%
+            if completion['percentage'] < 100 and self.profile_completion.should_show_prompt(user.id):
+                welcome_text += f"""**📊 PROFILE COMPLETION**
+{completion['visual_bar']} {completion['percentage']}%
+
+"""
+                if completion['next_reward']:
+                    welcome_text += f"🎁 Next reward at {completion['next_reward']['at']}%: {completion['next_reward']['reward']}\n\n"
+                
+                self.profile_completion.record_prompt_shown(user.id)
+            
+            # Show live stats or urgency
+            if completion['percentage'] >= 50:
+                stats = self.social_proof.get_live_stats()
+                welcome_text += f"🔥 **{stats['users_today']} users** joined today | **{stats['total_bets']:,}** bets tracked\n\n"
+            
+            welcome_text += "**⚡ QUICK ACTIONS:**"
+            
             keyboard = [
                 [
-                    InlineKeyboardButton("⚡ Live Matches", callback_data="cmd_live"),
-                    InlineKeyboardButton("🎯 AI Tips", callback_data="cmd_tips")
+                    InlineKeyboardButton("🎯 AI Tips", callback_data="cmd_tips"),
+                    InlineKeyboardButton("⚽ Live", callback_data="cmd_live")
                 ],
                 [
-                    InlineKeyboardButton("📝 Track Bet", callback_data="cmd_trackbet"),
-                    InlineKeyboardButton("👤 My Profile", callback_data="show_profile")
+                    InlineKeyboardButton("📊 My Profile", callback_data="show_profile"),
+                    InlineKeyboardButton("📝 Track Bet", callback_data="cmd_trackbet")
                 ],
                 [
                     InlineKeyboardButton("🏪 Store", callback_data="cmd_store"),
-                    InlineKeyboardButton("📋 Menu", callback_data="cmd_menu")
+                    InlineKeyboardButton("📋 Full Menu", callback_data="cmd_menu")
                 ]
             ]
+            
+            # Add completion button if incomplete
+            if completion['percentage'] < 100:
+                keyboard.append([
+                    InlineKeyboardButton(
+                        f"✨ Complete Profile ({completion['percentage']}%) - Unlock Rewards", 
+                        callback_data="view_completion"
+                    )
+                ])
         
         reply_markup = InlineKeyboardMarkup(keyboard)
         await update.message.reply_text(welcome_text, reply_markup=reply_markup, parse_mode='Markdown')
@@ -268,6 +351,9 @@ Type any command to get started!
     async def betting_tips_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user = update.effective_user
         user_data = self.db.get_user(user.id) or {'language': 'en', 'persona': 'casual', 'country_code': 'GLOBAL'}
+        
+        # Mark milestone for viewing first tip
+        self.profile_completion.mark_milestone(user.id, 'first_tip_viewed')
         
         tips = self.sports.get_betting_tips()
         
@@ -394,8 +480,122 @@ Use /language to change language"""
         user = update.effective_user
         user_data = self.db.get_user(user.id) or {'language': 'en'}
         
-        # ONBOARDING FLOW - Step 1: Language
-        if query.data.startswith("onboard_lang_"):
+        # NEW ENHANCED ONBOARDING FLOWS
+        if query.data == "onboard_instant":
+            # INSTANT ONBOARDING - Use smart defaults and get started immediately
+            persona_suggested = self.auto_detect.suggest_persona(user.id)
+            self.db.update_user_settings(user.id, persona=persona_suggested)
+            
+            # Mark onboarding milestones
+            self.profile_completion.mark_milestone(user.id, 'language_set')
+            self.profile_completion.mark_milestone(user.id, 'country_set')
+            self.profile_completion.mark_milestone(user.id, 'persona_set')
+            
+            # Get success stories
+            success_msg = self.social_proof.get_quick_wins_message()
+            
+            text = f"""🚀 **YOU'RE ALL SET, {user.first_name}!**
+
+✅ Auto-configured your preferences
+✅ AI Persona: **{PERSONAS[persona_suggested]['name']}** {PERSONAS[persona_suggested]['emoji']}
+✅ Bonus: **+10 XP** awarded
+
+{success_msg}
+
+**🎯 START WINNING NOW:**
+"""
+            keyboard = [
+                [
+                    InlineKeyboardButton("⚡ Live Matches", callback_data="cmd_live"),
+                    InlineKeyboardButton("🎯 AI Tips", callback_data="cmd_tips")
+                ],
+                [
+                    InlineKeyboardButton("📝 Track First Bet", callback_data="cmd_trackbet"),
+                    InlineKeyboardButton("👤 My Profile", callback_data="show_profile")
+                ],
+                [InlineKeyboardButton("📋 Explore All Features", callback_data="cmd_menu")]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await query.edit_message_text(text, reply_markup=reply_markup, parse_mode='Markdown')
+        
+        elif query.data == "onboard_custom":
+            # CUSTOM ONBOARDING - Let user choose all settings (traditional flow)
+            text = f"""🎨 **CUSTOMIZE YOUR EXPERIENCE**
+
+**Step 1/3:** Choose your preferred language 🌍
+"""
+            keyboard = [
+                [InlineKeyboardButton("🇬🇧 English", callback_data="onboard_lang_en")],
+                [InlineKeyboardButton("🇪🇸 Español", callback_data="onboard_lang_es")],
+                [InlineKeyboardButton("🇵🇹 Português", callback_data="onboard_lang_pt")],
+                [InlineKeyboardButton("🇫🇷 Français", callback_data="onboard_lang_fr")]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await query.edit_message_text(text, reply_markup=reply_markup, parse_mode='Markdown')
+        
+        elif query.data == "onboard_guided":
+            # CONVERSATIONAL ONBOARDING - Friendly guided setup
+            country_info = self.auto_detect.get_country_info(user_data.get('country', 'NG'))
+            greeting = self.auto_detect.get_greeting_time(user_data.get('country', 'NG'))
+            
+            text = f"""💬 **{greeting}, {user.first_name}!**
+
+I'm your BETRIX AI assistant. Let me help you get started with a few quick questions.
+
+**Question 1:** I detected you're from **{country_info['flag']} {country_info['name']}**. Is this correct?
+"""
+            keyboard = [
+                [InlineKeyboardButton("✅ Yes, that's correct!", callback_data="guided_country_confirm")],
+                [InlineKeyboardButton("🌍 No, let me choose", callback_data="country_menu")]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await query.edit_message_text(text, reply_markup=reply_markup, parse_mode='Markdown')
+        
+        elif query.data == "guided_country_confirm":
+            # GUIDED FLOW - Country confirmed, ask about persona
+            self.profile_completion.mark_milestone(user.id, 'country_set')
+            
+            text = f"""✅ **Great!**
+
+**Question 2:** How should I talk to you?
+
+Pick an AI personality:
+"""
+            keyboard = [
+                [InlineKeyboardButton("😎 Keep it Casual & Fun", callback_data="onboard_persona_casual")],
+                [InlineKeyboardButton("📊 Give me Expert Analysis", callback_data="onboard_persona_expert")],
+                [InlineKeyboardButton("🚀 Make it Meme-tastic!", callback_data="onboard_persona_meme")]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await query.edit_message_text(text, reply_markup=reply_markup, parse_mode='Markdown')
+        
+        elif query.data == "view_completion":
+            # PROFILE COMPLETION VIEW - Show detailed completion status
+            completion = self.profile_completion.calculate_completion(user.id)
+            message = self.profile_completion.get_completion_message(user.id, completion)
+            
+            keyboard = []
+            
+            # Add action buttons for pending items
+            pending = completion['pending_items']
+            if 'persona_set' in pending:
+                keyboard.append([InlineKeyboardButton("🤖 Choose AI Persona", callback_data="cmd_persona")])
+            if 'country_set' in pending:
+                keyboard.append([InlineKeyboardButton("🌍 Set Country", callback_data="cmd_setcountry")])
+            if 'first_tip_viewed' in pending:
+                keyboard.append([InlineKeyboardButton("💡 View AI Tips", callback_data="cmd_tips")])
+            if 'first_bet_tracked' in pending:
+                keyboard.append([InlineKeyboardButton("📝 Track a Bet", callback_data="cmd_trackbet")])
+            if 'referral_shared' in pending:
+                keyboard.append([InlineKeyboardButton("🔗 Share Referral", callback_data="cmd_referral")])
+            
+            keyboard.append([InlineKeyboardButton("« Back to Menu", callback_data="cmd_menu")])
+            
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await query.edit_message_text(message, reply_markup=reply_markup, parse_mode='Markdown')
+        
+        # ORIGINAL ONBOARDING FLOW - Step 1: Language
+        elif query.data.startswith("onboard_lang_"):
             lang = query.data.replace("onboard_lang_", "")
             self.db.update_user_settings(user.id, language=lang)
             
@@ -441,6 +641,9 @@ How should I communicate with you?
         elif query.data.startswith("onboard_persona_"):
             persona = query.data.replace("onboard_persona_", "")
             self.db.update_user_settings(user.id, persona=persona)
+            
+            # Mark persona milestone
+            self.profile_completion.mark_milestone(user.id, 'persona_set')
             
             # Award welcome XP
             self.gamification.add_xp(user.id, 10, "Account Setup Complete")
@@ -1498,6 +1701,9 @@ Hey {user.first_name}! {PERSONAS.get(user_data.get('persona', 'casual'), PERSONA
                 ai_confidence=0.0
             )
             
+            # Mark milestone for tracking first bet
+            self.profile_completion.mark_milestone(user.id, 'first_bet_tracked')
+            
             # Award XP for tracking bet
             self.gamification.add_xp(user.id, 5, "Tracked a bet")
             
@@ -1683,6 +1889,9 @@ _{share_content['message']}_
             [InlineKeyboardButton("🏆 Join Challenge", callback_data="view_challenges")]
         ]
         reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        # Mark milestone for sharing referral
+        self.profile_completion.mark_milestone(user.id, 'referral_shared')
         
         # Track share
         self.viral.track_share(user.id, "command", "referral", "telegram")
